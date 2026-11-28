@@ -25,3 +25,11 @@ export function timeHM(date, tz = 'Europe/Berlin') {
 }
 
 export const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
+
+/**
+ * F27: Kompakte Zeile fuer eine Tageszelle im Wochenraster - nur der/die Gerichtname(n), ohne Zusatzinfos
+ * (Portionen, kcal, Fixiert-Status zeigt nur die grosse Tageskachel). Hauptgericht und Beilage werden mit
+ * " + " verbunden; ohne Hauptgericht (leerer Tag) steht ein Gedankenstrich, eine Beilage ohne Hauptgericht
+ * kommt in der App nicht vor, wird hier aber genauso behandelt wie ein zweiter Name.
+ */
+export const compactMeal = (hauptName, beilageName) => [hauptName, beilageName].filter(Boolean).join(' + ') || '–';

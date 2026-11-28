@@ -30,8 +30,10 @@ MUTANTEN = [
      "const next = slots.map((s) => (s.fixiert && s.gericht_id ? { ...s }", "const next = slots.map((s) => (false ? { ...s }", False),
     ("E", "Stueck wird nach dem Addieren abgerundet statt auf 0,5 aufgerundet", "app/js/core/shopping.js",
      "total = new Fr(total.mul(Fr.of(2)).ceil(), 2n);", "total = new Fr(total.mul(Fr.of(2)).n / total.mul(Fr.of(2)).d, 2n);", False),
-    ("F", "Kalorien gesamt rechnen immer mit 2 Portionen", "app/js/ui/views/plan.js",
-     "kcalTotal(g, slot.portionen)", "kcalTotal(g, 2)", False),
+    # Seit F26 (Hauptgericht/Beilage getrennt) rechnet nicht mehr plan.js direkt (kcalTotal), sondern kcal.js
+    # (kcalTag) fuer beide Komponenten gemeinsam - trifft dadurch sogar Hauptgericht UND Beilage statt nur Hauptgericht.
+    ("F", "Kalorien gesamt rechnen immer mit 2 Portionen", "app/js/core/kcal.js",
+     "rund4(r.kcal_pro_portion * portionen)", "rund4(r.kcal_pro_portion * 2)", False),
     # Zustandslogik (nach der unabhaengigen Pruefung ergaenzt, docs/REVIEW.md): 7. Eintrag = E2E-Datei, die den Fehler finden soll
     ("G", "Verspaetete Leseantwort ueberschreibt den frisch gespeicherten Plan (B2)", "app/js/state.js",
      "if (v === rawVersion) break; // nichts Lokales ist dazwischengekommen", "break;", False, "test_review_fixes.py"),

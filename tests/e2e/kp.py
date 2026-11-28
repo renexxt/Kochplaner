@@ -134,7 +134,11 @@ JS_TAGE = r"""() => [...document.querySelectorAll('[data-testid]')].filter(e => 
   const id = li.dataset.testid, q = s => li.querySelector(`[data-testid="${id}-${s}"]`);
   return {datum: li.dataset.datum, kopf: q('datum')?.innerText || '', name: q('name')?.querySelector('.dish-name')?.innerText || '',
     portionen: parseInt(q('portionen')?.innerText || '0', 10), kcal_pro: q('kcal-pro')?.innerText || '', kcal_gesamt: q('kcal-gesamt')?.innerText || '',
-    kcal_fehlt: !!q('kcal-fehlt'), fixiert: q('fix')?.getAttribute('aria-pressed') === 'true', schnitt: q('schnitt')?.innerText || ''};
+    kcal_fehlt: !!q('kcal-fehlt'), fixiert: q('fix')?.getAttribute('aria-pressed') === 'true', schnitt: q('schnitt')?.innerText || '',
+    // F26: Beilage getrennt vom Hauptgericht (eigene Testids day-X-beilage-*), siehe app/js/ui/views/plan.js.
+    beilage_name: q('beilage-name')?.querySelector('.dish-name')?.innerText || '',
+    beilage_kcal_pro: q('beilage-kcal-pro')?.innerText || '', beilage_kcal_gesamt: q('beilage-kcal-gesamt')?.innerText || '',
+    beilage_kcal_fehlt: !!q('beilage-kcal-fehlt'), kcal_zusammen: q('kcal-zusammen')?.innerText || ''};
 })"""
 JS_EINKAUF = r"""() => [...document.querySelectorAll('[data-testid="einkauf-eintrag"]')].map(b => ({text: b.querySelector('.txt').innerText, an: b.getAttribute('aria-checked') === 'true', key: b.dataset.key}))"""
 

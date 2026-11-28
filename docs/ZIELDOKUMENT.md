@@ -127,11 +127,13 @@ Die drei Profile unterscheiden sich in Einstellungen, Datenlage und Startdatum:
 
 Zwei weitere Randfälle laufen ohne Profil: ein leeres Sheet mit nur Kopfzeilen und ein Gericht ohne Zutaten.
 
+Eine weitere Datei, `profile_beilage.xlsx`, ist kein viertes Nutzerprofil, sondern eine eigene Testdatei für F26/F27: dieselben 40 Hauptgerichte plus vier Beilage-Gerichte (G041 bis G044, `typ = beilage`) sowie Lebensmittel- und Richtgewichte-Einträge für die automatische Kalorienberechnung (F24). Eine eigene Datei statt einer Erweiterung von `kochplaner_test.xlsx`, weil über ein Dutzend bestehender Vertrags- und Orakel-Tests die 40 Gerichte dort exakt zählen oder „nächste freie Nummer = G041" daraus ableiten.
+
 Die erwarteten Ergebnisse (Einkaufszettel, skalierte Mengen, Tagessummen) berechnet ein separates Python-Skript `oracle.py` aus der xlsx und dem Plan, ohne einen Zugriff auf den App-Code. Die App muss diese Werte auf ±0,01 treffen.
 
 ## Funktionen und Abnahmekriterien
 
-24 Funktionen, jede mit einem messbaren Kriterium und einem Eintrag im Evidenz-Report. Muss und Soll müssen am Ende bestehen, Kann nur, wenn alles andere grün ist.
+27 Funktionen, jede mit einem messbaren Kriterium und einem Eintrag im Evidenz-Report. Muss und Soll müssen am Ende bestehen, Kann nur, wenn alles andere grün ist.
 
 | ID | Funktion | Prio | Abnahmekriterium |
 |---|---|---|---|
@@ -159,7 +161,9 @@ Die erwarteten Ergebnisse (Einkaufszettel, skalierte Mengen, Tagessummen) berech
 | F22 | Gericht bewerten | Soll | Im Tagesbild eines heutigen oder vergangenen Tages gibt es Sterne von 1 bis 5 und eine optionale Notiz; jede Bewertung wird als Zeile im Tab „Bewertungen“ gespeichert; erneutes Bewerten desselben Tages überschreibt; zukünftige Tage lassen sich nicht bewerten; Durchschnitt und Anzahl je Gericht stimmen mit dem Orakel überein. |
 | F23 | Rangliste und Gewichtung | Soll | Eine Rangliste zeigt die besten und schwächsten Gerichte nach Durchschnitt (ab 2 Bewertungen). Das Shuffle-Gewicht eines Gerichts ist 1, mit Favorit ×2, bei Durchschnitt ab 4 ×1,5 und bei Durchschnitt bis 2 (ab 2 Bewertungen) ×0,5; ein Gericht mit Durchschnitt bis 2 kommt bei 1000 Läufen mit festem Seed höchstens 0,75-mal so oft vor wie ein unbewertetes. |
 | F24 | Automatische Kalorienberechnung | Soll | Ist kcal_pro_portion leer, berechnet die App sie aus den Zutaten über „Lebensmittel“ (g/ml direkt) und „Richtgewichte“ (andere Einheiten erst in Gramm); ein von Hand eingetragener Wert bleibt immer unangetastet; Zutaten ohne Treffer in beiden Tabs werden ausgelassen und als „ca.“ mit Anzahl gekennzeichnet, nicht geraten; Zutaten ohne Menge zählen weder zur Summe noch zu den nicht zuordenbaren. |
-| F25 | Ausgaben erfassen | Soll | Datum, Betrag (Dezimalkomma, größer 0) und Beschreibung lassen sich jederzeit als eigener Eintrag speichern, unabhängig vom Plan oder Einkaufszettel einer bestimmten Woche; erreichbar sowohl über einen Button auf dem Einkaufszettel als auch eigenständig über die Einstellungen; eine Liste zeigt die zuletzt erfassten Ausgaben, neueste zuerst; jede Ausgabe landet als eigene Zeile im Tab „Ausgaben“ (Spalten `datum, betrag, beschreibung, angelegt_am`), unabhängig von „lesen“. |
+| F25 | Ausgaben erfassen | Soll | Datum, Betrag (Dezimalkomma, größer 0) und Beschreibung lassen sich jederzeit als eigener Eintrag speichern, unabhängig vom Plan oder Einkaufszettel einer bestimmten Woche; erreichbar sowohl über einen Button auf dem Einkaufszettel als auch eigenständig über die Einstellungen; eine Liste zeigt die zuletzt erfassten Ausgaben, neueste zuerst; jede Ausgabe landet als eigene Zeile im Tab „Ausgaben” (Spalten `datum, betrag, beschreibung, angelegt_am`), unabhängig von „lesen”. |
+| F26 | Hauptgericht und Beilage getrennt bedienen | Soll | Ein Tag zeigt Hauptgericht und Beilage als zwei eigene Bereiche, jeweils mit Auswahl (Tauschen über den Such-Dialog), Würfeln (eigene Zeile „Beilagen würfeln” für die ganze Woche) und Neu-würfeln (nur dieser Tag); Ändern der Beilage lässt das Hauptgericht unangetastet und umgekehrt; „Keine Beilage” ist im Auswahl-Dialog der Beilage jederzeit wählbar. Beide Bereiche zeigen kcal pro Portion, kcal gesamt und den Zubereitungstext (`schritte`) des jeweils gewählten Gerichts, zusammen zusätzlich die Summe beider kcal-Werte (nur wenn beide Komponenten eine Zahl liefern); Portionen sind ein gemeinsamer Wert des Tages und skalieren beide Komponenten. Ein fixierter Tag sperrt Neu-würfeln für Hauptgericht und Beilage gleichermaßen. |
+| F27 | Wochenraster | Soll | Oberhalb der Tagesliste zeigt ein Kompaktraster alle 7 Tage des gewählten Zeitraums (nicht zwingend Montag bis Sonntag, siehe F01) in einer Reihe, je Zelle nur Wochentag, Datum und Gerichtname(n) (Hauptgericht, bei einer Beilage mit „+” verbunden), ohne Portionen, kcal oder Fixiert-Status; ein Tag ohne Gericht zeigt einen Gedankenstrich. Tippen auf eine Zelle springt zur bestehenden, großen Tageskachel (Scroll und Tastatur-Fokus); jede Zelle ist mindestens 44 × 44 px groß (F18). |
 
 ## Teststrategie und Beweisführung
 

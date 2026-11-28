@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { berechneKcalProPortion } from '../../app/js/core/kcal.js';
+import { berechneKcalProPortion, kcalAnzeige, kcalTag } from '../../app/js/core/kcal.js';
 import { normalize } from '../../app/js/core/normalize.js';
 
 // Hilfsfunktion: baut ein normalisiertes Gericht direkt (ohne Umweg ueber ein xlsx), passend zur Form aus normalize.js.
@@ -104,4 +104,82 @@ test('F24: zusammen mit normalize.js - Lebensmittel/Richtgewichte aus Rohdaten g
   assert.equal(r.kcal_pro_portion, 215.25);
   assert.equal(r.quelle, 'berechnet');
   assert.equal(r.ca, false);
+});
+
+// F26: Verdrahtung von berechneKcalProPortion mit der Anzeige (Tagesansicht, Auswahl-Dialog, Gerichteliste).
+// kcalAnzeige liefert einen fertigen deutschen Text, damit die Formulierung an allen drei Stellen gleich ist.
+test('F26: kcalAnzeige - manueller Wert bleibt ohne "ca."-Hinweis', () => {
+  const g = gericht(2, 720, [zutat('Irgendwas', 1, 'g')]);
+  const r = kcalAnzeige(g, [], []);
+  assert.deepEqual(r, { kcal_pro_portion: 720, quelle: 'manuell', ca: false, nicht_zuordenbar: 0, text: '720 kcal pro Portion' });
+});
+
+test('F26: kcalAnzeige - vollstaendig berechnet (alle Zutaten zuordenbar) ohne "ca."', () => {
+  const g = gericht(2, null, [zutat('Reis', 200, 'g')]);
+  const r = kcalAnzeige(g, [{ name: 'Reis', kcal_je_100g: 130 }], []);
+  assert.equal(r.text, '130 kcal pro Portion');
+  assert.equal(r.ca, false);
+});
+
+test('F26: kcalAnzeige - teilweise berechnet zeigt "ca." und die Anzahl nicht zuordenbarer Zutaten (Einzahl)', () => {
+  const g = gericht(1, null, [zutat('Reis', 100, 'g'), zutat('Drachenfrucht', 50, 'g')]);
+  const r = kcalAnzeige(g, [{ name: 'Reis', kcal_je_100g: 130 }], []);
+  assert.equal(r.text, 'ca. 130 kcal pro Portion (1 Zutat nicht zuordenbar)');
+  assert.equal(r.ca, true);
+});
+
+test('F26: kcalAnzeige - Mehrzahl "Zutaten" bei mehr als einer nicht zuordenbaren Zutat', () => {
+  const g = gericht(1, null, [zutat('Reis', 100, 'g'), zutat('A', 1, 'g'), zutat('B', 1, 'g')]);
+  const r = kcalAnzeige(g, [{ name: 'Reis', kcal_je_100g: 130 }], []);
+  assert.equal(r.text, 'ca. 130 kcal pro Portion (2 Zutaten nicht zuordenbar)');
+});
+
+test('F26: kcalAnzeige - kein einziger Treffer ergibt "kcal fehlt" (nicht "ca."), wie die bisherige Anzeige', () => {
+  const g = gericht(1, null, [zutat('Unbekanntes Gemüse', 100, 'g')]);
+  const r = kcalAnzeige(g, [], []);
+  assert.deepEqual(r, { kcal_pro_portion: null, quelle: 'unbekannt', ca: true, nicht_zuordenbar: 1, text: 'kcal fehlt' });
+});
+
+test('F26: kcalAnzeige - Gericht ohne Zutaten und ohne manuellen Wert ergibt ebenfalls "kcal fehlt"', () => {
+  const g = gericht(2, null, []);
+  assert.equal(kcalAnzeige(g, [], []).text, 'kcal fehlt');
+});
+
+// F26: kcalTag fasst Hauptgericht und Beilage eines Tages zusammen (kcal gesamt je Komponente + Summe beider,
+// siehe Tagesansicht). Ohne Beilage bleibt "zusammen" null - die Hauptgericht-Summe allein deckt die ganze
+// Mahlzeit schon ab und muss nicht nochmal als "zusammen" wiederholt werden.
+test('F26: kcalTag - ohne Beilage: zusammen bleibt null, Hauptgericht-Summe = kcal pro Portion x Portionen', () => {
+  const haupt = gericht(2, 400, []);
+  const r = kcalTag(haupt, null, [], [], 3);
+  assert.equal(r.haupt.kcal_gesamt, 1200);
+  assert.equal(r.beilage, null);
+  assert.equal(r.zusammen, null);
+});
+
+test('F26: kcalTag - Hauptgericht und Beilage beide bekannt: Summe = beide kcal-Gesamtwerte addiert', () => {
+  const haupt = gericht(2, 400, []); // 400 * 2 Portionen = 800
+  const beilage = gericht(2, 100, []); // 100 * 2 = 200
+  const r = kcalTag(haupt, beilage, [], [], 2);
+  assert.equal(r.haupt.kcal_gesamt, 800);
+  assert.equal(r.beilage.kcal_gesamt, 200);
+  assert.deepEqual(r.zusammen, { kcal_gesamt: 1000, ca: false, text: '1.000 kcal insgesamt' });
+});
+
+test('F26: kcalTag - "ca." einer Komponente faerbt auf die Summe ab', () => {
+  const haupt = gericht(1, null, [zutat('Reis', 100, 'g'), zutat('Drachenfrucht', 50, 'g')]); // ca., 130 kcal
+  const beilage = gericht(1, 50, []); // manuell, kein "ca."
+  const r = kcalTag(haupt, beilage, [{ name: 'Reis', kcal_je_100g: 130 }], [], 1);
+  assert.equal(r.haupt.ca, true);
+  assert.equal(r.beilage.ca, false);
+  assert.equal(r.zusammen.ca, true, '"ca." der Hauptgericht-Schaetzung gilt auch fuer die Summe');
+  assert.equal(r.zusammen.text, 'ca. 180 kcal insgesamt');
+});
+
+test('F26: kcalTag - fehlt bei einer Komponente die Zahl ganz, bleibt die Summe ohne Zahl statt zu raten', () => {
+  const haupt = gericht(2, null, [zutat('Unbekannt', 100, 'g')]); // kcal fehlt
+  const beilage = gericht(2, 100, []);
+  const r = kcalTag(haupt, beilage, [], [], 2);
+  assert.equal(r.haupt.kcal_gesamt, null);
+  assert.equal(r.beilage.kcal_gesamt, 200);
+  assert.equal(r.zusammen, null, 'eine unbekannte Zahl plus eine bekannte zu addieren waere Raten');
 });
