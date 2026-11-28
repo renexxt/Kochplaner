@@ -1,7 +1,7 @@
 // Anwendungszustand und alle Aktionen. Kein DOM. Wird von den Ansichten abonniert.
 import { normalize, selectableIds } from './core/normalize.js';
-import { rowsToSlots, emptySlots, setDish, toggleFix, stepPortionen, slotsToRows, slotsToTage, isComplete, defaultStart } from './core/plan.js';
-import { proposePlan, rerollDay, ShuffleError, seedFrom } from './core/shuffle.js';
+import { rowsToSlots, emptySlots, setDish, setBeilage, toggleFix, stepPortionen, slotsToRows, slotsToTage, isComplete, defaultStart } from './core/plan.js';
+import { proposePlan, proposeBeilage, rerollDay, rerollBeilage as rerollBeilageCore, ShuffleError, seedFrom } from './core/shuffle.js';
 import { shoppingList } from './core/shopping.js';
 import { upsertRating } from './core/ratings.js';
 import { todayIso, addDays } from './core/dates.js';
@@ -214,6 +214,32 @@ export function createApp({ storage, clock, makeClient, seedFor = null, openUrl,
   const fixToggle = (index) => { changed(toggleFix(S.slots, index)); };
   const portionen = (index, delta) => { const before = S.slots[index].portionen; const next = stepPortionen(S.slots, index, delta); if (next[index].portionen !== before) changed(next); };
 
+  // ---- Beilage (F26): eigene Einstiegspunkte, getrennt von Hauptgericht-Wuerfeln/-Tauschen (siehe shuffle.js
+  // proposeBeilage/rerollBeilage). Nur ein Wuerfel-Modus (kein Diaet/Alle/Lecker) - bewusste Vereinfachung, siehe
+  // Bericht. "Keine Beilage" ist ein gueltiger, dauerhafter Zustand, anders als beim Hauptgericht (D53): id darf
+  // leer sein, um die Beilage wieder zu entfernen.
+  function shuffleAllBeilage(modus = 'alle') {
+    S.shuffleCount += 1;
+    try {
+      const r = proposeBeilage({ norm: S.norm, startIso: S.startIso, slots: S.slots, history: S.norm.plan, seed: seedFor(S.shuffleCount, nowIso()), modus });
+      S.warnung = r.warnung ? 'WENIGER_ALS_7_BEILAGE' : null;
+      changed(r.slots);
+      return true;
+    } catch (e) { toast(fehlerInfo(e).meldung, 'fehler'); return false; }
+  }
+  function rerollBeilage(index) {
+    const s = S.slots[index];
+    if (s.fixiert) { toast('Dieser Tag ist fixiert. Erst die Fixierung lösen.', 'info'); return false; }
+    S.shuffleCount += 1;
+    try {
+      const r = rerollBeilageCore({ norm: S.norm, startIso: S.startIso, slots: S.slots, index, history: S.norm.plan, seed: seedFor(S.shuffleCount, nowIso()) });
+      if (!r.geaendert) { toast('Es gibt keine andere passende Beilage.', 'info'); return false; }
+      changed(r.slots);
+      return true;
+    } catch (e) { toast(fehlerInfo(e).meldung, 'fehler'); return false; }
+  }
+  const chooseBeilage = (index, id) => { if (id && !knownIds().has(id)) return false; changed(setBeilage(S.slots, index, id || null)); return true; };
+
   // ---- Bewertungen
   const rawUpsertRating = (list, b) => {
     const i = list.findIndex((r) => String(r.gericht_id) === b.gericht_id && String(r.datum).slice(0, 10) === b.datum && String(r.von || '') === (b.von || ''));
@@ -329,10 +355,12 @@ export function createApp({ storage, clock, makeClient, seedFor = null, openUrl,
     state: S, subscribe: (f) => { listeners.add(f); return () => listeners.delete(f); }, emit,
     init, refresh, connect, disconnect,
     setStart, shuffleAll, reroll, chooseDish, fixToggle, portionen, flushSave,
+    shuffleAllBeilage, rerollBeilage, chooseBeilage,
     rate, ownRating, saveDish, setDishFlag, saveSetting, setPrefs, getDraft, setDraft, clearDraft,
     shopping, toggleCheck, resetChecks, retryPending, toast,
     loadAusgaben, saveAusgabe,
     today, now, copyText, shareText, openUrl, selectable: () => selectableIds(S.norm),
+    selectableBeilage: () => selectableIds(S.norm, 'beilage'),
     isComplete: () => isComplete(S.slots), addDays, emptySlots,
   };
 }

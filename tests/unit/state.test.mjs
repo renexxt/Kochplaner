@@ -165,6 +165,59 @@ describe('Zustand: Plan', () => {
   });
 });
 
+// F26: ein Teil der Gerichte wird im Speicher zu Beilagen umetikettiert (dieselbe Technik wie in shuffle.test.mjs;
+// kochplaner_test.xlsx selbst hat keine typ=beilage-Gerichte, siehe Kommentar bei BEILAGE_EXTRA in make_testdata.py).
+const BEILAGEN = ['G001', 'G002', 'G003', 'G004', 'G005', 'G006', 'G007', 'G008', 'G009', 'G010'];
+const withBeilagen = (raw = golden('kochplaner_test.raw.json'), ids = BEILAGEN) => ({
+  ...raw, Gerichte: raw.Gerichte.map((g) => (ids.includes(String(g.id).trim()) ? { ...g, typ: 'beilage' } : g)),
+});
+
+describe('Zustand: Beilage (F26)', () => {
+  it('chooseBeilage setzt beilage_id, laesst gericht_id in Ruhe, Leer-Werte loeschen sie wieder, unbekannte id wird abgelehnt', async () => {
+    const b = await connected({ api: fakeApi(withBeilagen()) });
+    b.app.chooseDish(0, 'G020');
+    assert.equal(b.app.chooseBeilage(0, 'G001'), true);
+    assert.equal(b.app.state.slots[0].gericht_id, 'G020', 'Hauptgericht unveraendert');
+    assert.equal(b.app.state.slots[0].beilage_id, 'G001');
+    assert.equal(b.app.chooseBeilage(0, 'GXYZ'), false, 'unbekannte id wird abgelehnt');
+    assert.equal(b.app.state.slots[0].beilage_id, 'G001', 'nach abgelehnter Wahl unveraendert');
+    assert.equal(b.app.chooseBeilage(0, null), true, 'leerer Wert entfernt die Beilage wieder');
+    assert.equal(b.app.state.slots[0].beilage_id, null);
+    await b.app.flushSave();
+    assert.deepEqual(b.api.calls.at(-1)[1][0].beilage_id, '', 'leeres Protokollfeld beim Speichern');
+  });
+  it('shuffleAllBeilage fuellt nur beilage_id, nur aus dem Beilage-Pool, gericht_id bleibt unberuehrt', async () => {
+    const b = await connected({ api: fakeApi(withBeilagen()) });
+    b.app.shuffleAll();
+    const haupt = b.app.state.slots.map((s) => s.gericht_id);
+    assert.equal(b.app.shuffleAllBeilage(), true);
+    await b.app.flushSave();
+    assert.deepEqual(b.app.state.slots.map((s) => s.gericht_id), haupt, 'Hauptgerichte unveraendert');
+    assert.ok(b.app.state.slots.every((s) => BEILAGEN.includes(s.beilage_id)), 'alle Beilagen aus dem Beilage-Pool');
+    const rows = b.api.calls.at(-1)[1];
+    assert.ok(rows.every((r) => BEILAGEN.includes(r.beilage_id)), 'beilage_id steht in den gespeicherten Zeilen');
+  });
+  it('rerollBeilage aendert nur die Beilage des einen Tages; fixierter Tag wird abgelehnt (mit Toast)', async () => {
+    const b = await connected({ api: fakeApi(withBeilagen()) });
+    b.app.shuffleAll(); b.app.shuffleAllBeilage();
+    const vorher = b.app.state.slots.map((s) => s.beilage_id);
+    assert.equal(b.app.rerollBeilage(2), true);
+    const nachher = b.app.state.slots.map((s) => s.beilage_id);
+    assert.notEqual(nachher[2], vorher[2]);
+    assert.deepEqual(nachher.filter((_, i) => i !== 2), vorher.filter((_, i) => i !== 2));
+    assert.deepEqual(b.app.state.slots.map((s) => s.gericht_id), b.app.state.slots.map((s) => s.gericht_id), 'Hauptgerichte unberuehrt');
+    b.app.fixToggle(2);
+    assert.equal(b.app.rerollBeilage(2), false);
+    assert.match(b.app.state.toast.text, /fixiert/);
+    assert.equal(b.app.state.slots[2].beilage_id, nachher[2]);
+  });
+  it('selectableBeilage liefert nur die als Beilage markierten Gerichte (fuer den Tauschen-Dialog)', async () => {
+    const b = await connected({ api: fakeApi(withBeilagen()) });
+    assert.deepEqual(new Set(b.app.selectableBeilage()), new Set(BEILAGEN));
+    assert.ok(!b.app.selectable().some((id) => BEILAGEN.includes(id)), 'Hauptgericht-Auswahl schliesst Beilagen aus');
+  });
+});
+
 describe('Zustand: Einkaufszettel und Haken', () => {
   it('Liste kommt aus dem Plan, Haken bleiben nach Neustart, Zurücksetzen löscht sie', async () => {
     const b = await connected();

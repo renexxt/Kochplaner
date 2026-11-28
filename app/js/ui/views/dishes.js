@@ -3,6 +3,7 @@ import { h, icon, clear } from '../dom.js';
 import { nameKey, collate, cmpStr } from '../../core/parse.js';
 import { ratingStats } from '../../core/ratings.js';
 import { deNum } from '../../core/format.js';
+import { kcalAnzeige } from '../../core/kcal.js';
 
 const FILTER = [['alle', 'Alle'], ['favoriten', 'Favoriten'], ['ideen', 'Ideen'], ['archiviert', 'Archiviert']];
 
@@ -47,7 +48,7 @@ export function dishesView(app, { setupNeeded, go }) {
         h('button', { class: 'dish-open', 'data-testid': `gericht-${g.id}-oeffnen`, onclick: () => go('#/gericht/' + g.id), 'aria-label': `${g.name} bearbeiten` },
           h('span', { class: 'dish-text' },
             h('span', { class: 'dish-title' }, g.name, g.status === 'idee' ? h('span', { class: 'badge idee' }, 'Idee') : null, g.nie_wieder ? h('span', { class: 'badge nie' }, 'nie wieder') : null, !g.aktiv ? h('span', { class: 'badge arch' }, 'archiviert') : null),
-            h('span', { class: 'dish-meta' }, [g.kcal_pro_portion !== null ? `${deNum(g.kcal_pro_portion)} kcal pro Portion` : 'kcal fehlt', g.tags.length ? g.tags.join(', ') : null, st ? `Ø ${deNum(st.durchschnitt, 1)} (${st.anzahl})` : null].filter(Boolean).join(' · '))),
+            h('span', { class: 'dish-meta' }, [kcalAnzeige(g, S.norm.lebensmittel, S.norm.richtgewichte).text, g.tags.length ? g.tags.join(', ') : null, st ? `Ø ${deNum(st.durchschnitt, 1)} (${st.anzahl})` : null].filter(Boolean).join(' · '))),
           icon('chevron', 18)),
         h('div', { class: 'row wrap flags' },
           toggle(g, 'favorit', g.favorit ? '★ Favorit' : '☆ Favorit', g.favorit, 'fav', 'Favoriten werden öfter vorgeschlagen'),

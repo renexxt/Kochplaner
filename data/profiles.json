@@ -25,5 +25,14 @@
     "standard_portionen": 4,
     "sperre": 21,
     "beschreibung": "4 Portionen, nur 6 aktive Gerichte inkl. Meal-Prep, Jahreswechsel"
+  },
+  {
+    "id": "beilage",
+    "name": "Beilage-Test",
+    "datei": "profile_beilage.xlsx",
+    "start": "2026-11-18",
+    "standard_portionen": 2,
+    "sperre": 21,
+    "beschreibung": "Kein Nutzerprofil aus dem Zieldokument, sondern Zusatzdatei fuer Hauptgericht/Beilage-UI und automatische Kalorienberechnung (F24/F26/F27): 40 Hauptgerichte + 4 Beilagen (G041-G044), alle aktiv, Plan leer"
   }
 ]

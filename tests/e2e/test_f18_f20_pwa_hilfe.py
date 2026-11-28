@@ -296,8 +296,12 @@ def test_f20_neuling_schafft_plan_und_einkaufszettel_mit_der_tour(lab):
     pg.wait_for_function("!document.querySelector('#tour.open')")
     rec.schritt("laut Tour 'Alle würfeln' tippen")
     pg.get_by_role("button", name="Alle würfeln").click()
-    pg.wait_for_function("[...document.querySelectorAll('.dish-name')].filter(e => e.innerText !== 'Gericht wählen').length === 7")
-    rec.gleich("F20", pg.evaluate("[...document.querySelectorAll('.dish-name')].filter(e => e.innerText !== 'Gericht wählen').length"), 7, "Plan mit 7 Gerichten allein mit der Tour erstellt")
+    # F26: Seit Hauptgericht und Beilage getrennt sind, gibt es ".dish-name" zweimal je Tag (Beilage-Platzhalter
+    # "Beilage hinzufügen" waere sonst faelschlich mitgezaehlt) - ".meal-part:not(.beilage)" grenzt auf das
+    # Hauptgericht ein; das ist eine normale Gestaltungsklasse, keine Testkennung, passt also zum "Neuling"-Test.
+    HAUPT_NAMEN = "[...document.querySelectorAll('.meal-part:not(.beilage) .dish-name')].filter(e => e.innerText !== 'Gericht wählen')"
+    pg.wait_for_function(f"{HAUPT_NAMEN}.length === 7")
+    rec.gleich("F20", pg.evaluate(f"{HAUPT_NAMEN}.length"), 7, "Plan mit 7 Gerichten allein mit der Tour erstellt")
     rec.shot(pg, "neuling_plan")
     rec.schritt("laut Tour: Einkaufszettel")
     pg.get_by_role("button", name=re.compile("^Einkauf")).click()

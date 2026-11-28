@@ -6,6 +6,9 @@ Ergebnis in data/:
   profile_anna.xlsx          Single, 1 Portion, Plan leer
   profile_ben_clara.xlsx     Paar, 2 Portionen, 14 Tage Historie
   profile_weber.xlsx         Familie, 4 Portionen, nur 6 aktive Gerichte
+  profile_beilage.xlsx       wie kochplaner_test.xlsx + 4 Beilage-Gerichte (G041-G044) + Lebensmittel/Richtgewichte
+                             (F24/F26/F27), bewusst eine eigene Datei statt einer Erweiterung von kochplaner_test.xlsx
+                             (siehe Kommentar bei BEILAGE_EXTRA unten)
   edge_empty.xlsx            nur Kopfzeilen
   edge_noingredients.xlsx    8 Gerichte, eines ohne Zutaten
   profiles.json              Profil-Metadaten
@@ -489,6 +492,55 @@ BEW = [
 ]
 assert len(BEW) == 25 and len({b[0] for b in BEW}) == 12
 
+# ---------------------------------------------------------------------------
+# Beilage-Gerichte (typ=beilage) + Lebensmittel/Richtgewichte fuer die automatische Kalorienberechnung (F24/F26/F27).
+# Eigene Liste statt Erweiterung von D: ueber ein Dutzend bestehender Vertrags- und Orakel-Tests (tests/contract/*,
+# oracle/selftest.py, tests/unit/state.test.mjs) zaehlen die 40 Gerichte von kochplaner_test.xlsx exakt oder leiten
+# "naechste freie Nummer" (G041 = hoechste Nummer + 1, D32) daraus ab. D und kochplaner_test.xlsx/die drei Profile
+# bleiben deshalb unveraendert; diese 4 Gerichte stehen nur in der neuen Datei profile_beilage.xlsx (eigene
+# G041-G044, dort unproblematisch, weil es die einzigen Gerichte mit diesen Nummern in dieser Datei sind).
+BEILAGE_EXTRA = []
+
+
+def beilage(id, name, kcal, tags, z, schritte=""):
+    BEILAGE_EXTRA.append(dict(id=id, name=name, basis=2, kcal=kcal, tags=tags, fav="nein", nie="nein", aktiv="ja",
+                               tage=1, schritte=schritte, status="fertig", typ="beilage",
+                               z=[l for l in z.strip().split("\n") if l.strip()]))
+
+
+# Absichtlich frische, in D (den 40 Hauptgerichten) nicht vorkommende Zutatennamen fuer Buschbohnen/Stampfkartoffeln/
+# Butterschmalz/Petersilienzweig: so bleiben G008 und G023 (die beiden Hauptgerichte ohne kcal_pro_portion) auch in
+# profile_beilage.xlsx unberuehrt "kcal fehlt", obwohl sie in derselben Datei stehen (D + BEILAGE_EXTRA).
+beilage("G041", "Bohnengemüse", None, "Gemüse,Beilage", """
+Buschbohnen;300;g
+Röstzwiebeln;20;g
+Salz;;Prise
+""", "Bohnen putzen, in Salzwasser bissfest garen, Röstzwiebeln kurz mitschwenken.")  # Röstzwiebeln bleibt ohne Lebensmittel-Eintrag -> "ca." (1 nicht zuordenbar)
+beilage("G042", "Kartoffelstampf", None, "Beilage,Klassiker", """
+Stampfkartoffeln;400;g
+Butterschmalz;20;g
+Petersilienzweig;2;Stück
+Salz;;Prise
+""", "Kartoffeln kochen, stampfen, mit Butterschmalz verrühren, mit Petersilie garnieren.")  # alle Zutaten mit Menge zuordenbar -> berechnet, ohne "ca."
+beilage("G043", "Rotkohl", 180, "Beilage,Klassiker", """
+Rotkohl;300;g
+Apfel;1;Stück
+Essig;1;EL
+""", "Rotkohl mit Apfelstücken und Essig 20 Minuten köcheln.")
+beilage("G044", "Blattsalat", 70, "Beilage,Salat,diät", """
+Feldsalat;100;g
+Kirschtomaten;100;g
+Essig;1;EL
+Olivenöl;1;EL
+""", "Salat waschen, Tomaten halbieren, mit Essig und Öl anmachen.")
+assert len(BEILAGE_EXTRA) == 4
+
+LEBENSMITTEL_EXTRA = [
+    ("Buschbohnen", 31), ("Stampfkartoffeln", 77), ("Butterschmalz", 876), ("Petersilienzweig", 36),
+    ("Toastbrotscheibe", 265),  # allgemeiner Referenzeintrag, von keinem Gericht benutzt (wie eine echte Lebensmittel-Datenbank)
+]
+RICHTGEWICHTE_EXTRA = [("Petersilienzweig", "Stück", 2), ("Toastbrotscheibe", "Stück", 25)]
+
 
 def cell_menge(m):
     m = m.strip()
@@ -510,7 +562,7 @@ def to_date(s):
     return datetime.strptime(s, "%Y-%m-%d")
 
 
-def build(path, dishes, bew, plan, settings, aktiv_override=None):
+def build(path, dishes, bew, plan, settings, aktiv_override=None, lebensmittel=None, richtgewichte=None):
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "Gerichte"
@@ -536,7 +588,7 @@ def build(path, dishes, bew, plan, settings, aktiv_override=None):
         angelegt_cell = angelegt if idx % 9 != 4 else angelegt.strftime("%d.%m.%Y")
         ws.append([d["id"], d["name"], d["basis"], d["kcal"], d["tags"], d["fav"], d["nie"], aktiv,
                    d["tage"] if d["tage"] != 1 else (None if idx % 2 else 1), d["schritte"],
-                   "Testdaten", angelegt_cell, "" if d["status"] == "fertig" and idx % 3 == 0 else d["status"], ""])
+                   "Testdaten", angelegt_cell, "" if d["status"] == "fertig" and idx % 3 == 0 else d["status"], d.get("typ", "")])
         for pos, line in enumerate(d["z"], start=1):
             parts = line.split(";")
             name, menge, einheit = parts[0], parts[1], parts[2]
@@ -549,6 +601,10 @@ def build(path, dishes, bew, plan, settings, aktiv_override=None):
         ps.append(p)
     for k, v in settings:
         es.append([k, v])
+    for name, kcal_je_100g in lebensmittel or []:
+        ls.append([name, kcal_je_100g])
+    for name, einheit, gramm in richtgewichte or []:
+        rg.append([name, einheit, gramm])
     for sh in wb.worksheets:
         for col in sh.columns:
             sh.column_dimensions[col[0].column_letter].width = max(12, min(40, max(len(str(c.value or "")) for c in col) + 2))
@@ -588,6 +644,11 @@ def main():
           [("standard_portionen", 4), ("wiederholungssperre_tage", 21)],
           aktiv_override=lambda d: "ja" if d["id"] in weber_active else "nein")
 
+    # Beilage-Test: wie kochplaner_test.xlsx (alle 40 Hauptgerichte, aktiv), plus die 4 Beilage-Gerichte und
+    # die Lebensmittel-/Richtgewichte-Referenzdaten fuer F24/F26/F27. Eigene Datei, siehe Kommentar bei BEILAGE_EXTRA.
+    build(OUT / "profile_beilage.xlsx", D + BEILAGE_EXTRA, BEW, [], std, aktiv_override=lambda d: "ja",
+          lebensmittel=LEBENSMITTEL_EXTRA, richtgewichte=RICHTGEWICHTE_EXTRA)
+
     # Randfaelle
     build(OUT / "edge_empty.xlsx", [], [], [], [])
     small = []
@@ -607,6 +668,10 @@ def main():
              sperre=21, beschreibung="Paar, 2 Portionen, 14 Tage Historie vom 06.11. bis 19.11.2026"),
         dict(id="weber", name="Familie Weber", datei="profile_weber.xlsx", start="2026-12-30", standard_portionen=4,
              sperre=21, beschreibung="4 Portionen, nur 6 aktive Gerichte inkl. Meal-Prep, Jahreswechsel"),
+        dict(id="beilage", name="Beilage-Test", datei="profile_beilage.xlsx", start="2026-11-18", standard_portionen=2,
+             sperre=21, beschreibung="Kein Nutzerprofil aus dem Zieldokument, sondern Zusatzdatei fuer Hauptgericht/"
+             "Beilage-UI und automatische Kalorienberechnung (F24/F26/F27): 40 Hauptgerichte + 4 Beilagen (G041-G044), "
+             "alle aktiv, Plan leer"),
     ]
     (OUT / "profiles.json").write_text(json.dumps(profiles, ensure_ascii=False, indent=2), encoding="utf-8")
 
