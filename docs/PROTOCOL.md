@@ -58,8 +58,9 @@ Schreib-Aktion. Beide Tabs werden nur über `lesen` gelesen; Zeilen pflegt man d
 - `setup()` stellt die Zeitzone des Sheets auf Europe/Berlin (Datumszellen sind Mitternacht in der Zeitzone des Sheets).
 - Text wird so gespeichert, wie er ankommt: `"=1+1"`, `"5"` oder `"2026-11-20"` in einem Textfeld bleiben Text.
 - Mengen: `""` oder Zahl 0 bis 100000 (Komma-Text wie `"1,5"` wird akzeptiert). `kcal_pro_portion`: `""` oder Zahl über 0 bis 5000. `betrag`: Zahl größer 0 bis 100000 (Komma-Text wird akzeptiert), nie leer.
-- `typ` (Tab „Gerichte“): `""`, `"hauptgericht"` oder `"beilage"`, ohne Groß-/Kleinschreibung; jeder andere Wert ist `EINGABE_UNGUELTIG`. Ein neues Gericht ohne
-  ausdrücklichen `typ` bekommt `"hauptgericht"`. Leere Zelle beim Lesen gilt ebenfalls als `hauptgericht` (siehe D06-Prinzip „nichts raten, aber nichts blockieren“).
+- `typ` (Tab „Gerichte“): `""`, `"hauptgericht"`, `"beilage"` oder `"dessert"`, ohne Groß-/Kleinschreibung; jeder andere Wert ist `EINGABE_UNGUELTIG`. Ein neues Gericht ohne
+  ausdrücklichen `typ` bekommt `"hauptgericht"`. Leere Zelle beim Lesen gilt ebenfalls als `hauptgericht` (siehe D06-Prinzip „nichts raten, aber nichts blockieren“). `dessert` nimmt
+  nie am Wochenplan-Würfeln teil (weder als Hauptgericht noch als Beilage), sondern nur an der Gerichteliste (eigener Filter) und der Kochbuch-Ansicht (D74).
 - `ausgabe_speichern` legt immer eine neue Zeile im Tab „Ausgaben“ an (kein Upsert, keine Dopplungsprüfung): zwei Ausgaben
   am selben Tag mit demselben Betrag sind zwei unabhängige Einträge, unabhängig vom Plan oder Einkaufszettel einer Woche.
   `angelegt_am` setzt die Schnittstelle immer selbst (Serverzeit); ein mitgeschickter Wert wird ignoriert. Die allgemeine

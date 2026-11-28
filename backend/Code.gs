@@ -502,11 +502,11 @@ function kcalIn_(v, feld) {
   return n;
 }
 
-/** typ (Tab Gerichte): leer/hauptgericht/beilage, ohne Gross-/Kleinschreibung. Leer bleibt leer (gilt beim Lesen als hauptgericht). */
+/** typ (Tab Gerichte): leer/hauptgericht/beilage/dessert, ohne Gross-/Kleinschreibung. Leer bleibt leer (gilt beim Lesen als hauptgericht). */
 function typIn_(v, feld) {
   if (v === '' || v === null || v === undefined) return '';
   var s = String(v).trim().toLowerCase();
-  if (s !== 'hauptgericht' && s !== 'beilage') bad_(feld, feld + ' muss "hauptgericht" oder "beilage" sein (oder leer).');
+  if (s !== 'hauptgericht' && s !== 'beilage' && s !== 'dessert') bad_(feld, feld + ' muss "hauptgericht", "beilage" oder "dessert" sein (oder leer).');
   return s;
 }
 

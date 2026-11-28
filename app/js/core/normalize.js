@@ -11,6 +11,12 @@ const lowerKeys = (rec) => {
 const str = (v) => (v === null || v === undefined ? '' : String(v));
 const collapse = (v) => str(v).split(/\s+/).filter(Boolean).join(' ');
 export const numOut = (f) => (f === null ? null : f.isInt() ? Number(f.n) : f.toNumber());
+// typ (Tab Gerichte): hauptgericht (Standard)/beilage/dessert, ohne Gross-/Kleinschreibung. Jeder andere Wert
+// (leer, unbekannt) faellt wie bei status/idee auf den Standardwert zurueck, nichts wird blockiert (D06-Prinzip).
+const normTyp = (v) => {
+  const t = str(v).trim().toLowerCase();
+  return t === 'beilage' || t === 'dessert' ? t : 'hauptgericht';
+};
 
 export const DEFAULT_SETTINGS = { standard_portionen: 2, wiederholungssperre_tage: 21 };
 
@@ -57,7 +63,7 @@ export function normalize(raw) {
       favorit: toBool(r.favorit, false), nie_wieder: toBool(r.nie_wieder, false), aktiv: toBool(r.aktiv, true),
       reicht_fuer_tage: tage, schritte: str(r.schritte), quelle: str(r.quelle), angelegt_am: parseDate(r.angelegt_am),
       status: str(r.status).trim().toLowerCase() === 'idee' ? 'idee' : 'fertig',
-      typ: str(r.typ).trim().toLowerCase() === 'beilage' ? 'beilage' : 'hauptgericht', zutaten: z,
+      typ: normTyp(r.typ), zutaten: z,
     });
   }
 
@@ -123,8 +129,10 @@ export function stripInternal(o) {
 }
 
 const isDiaet = (g) => g.tags.some((t) => t.trim().toLowerCase() === 'diät');
-// typ: 'hauptgericht' (Standard) oder 'beilage' - unabhaengige Pools, damit Haupt- und Beilage getrennt gewuerfelt
-// und getauscht werden koennen (siehe shuffle.js proposeBeilage/rerollBeilage).
+// typ: 'hauptgericht' (Standard), 'beilage' oder 'dessert' - unabhaengige Pools, damit Haupt- und Beilage
+// getrennt gewuerfelt und getauscht werden koennen (siehe shuffle.js proposeBeilage/rerollBeilage). 'dessert'
+// wird von keinem der beiden Pools angefragt (kein eigener proposeDessert) und taucht deshalb nie im
+// Wochenplan-Wuerfeln auf - nur die Gerichteliste (Filter) und das Kochbuch zeigen Dessert-Gerichte (D74).
 export const eligibleIds = (norm, modus = 'alle', typ = 'hauptgericht') => norm.gerichte
   .filter((g) => g.aktiv && g.status === 'fertig' && !g.nie_wieder && g.typ === typ)
   .filter((g) => modus === 'diaet' ? isDiaet(g) : modus === 'lecker' ? !isDiaet(g) : true)

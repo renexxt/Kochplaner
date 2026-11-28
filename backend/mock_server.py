@@ -107,12 +107,12 @@ def kcal_in(v, feld):
 
 
 def typ_in(v, feld):
-    """typ (Tab Gerichte): leer/hauptgericht/beilage, ohne Gross-/Kleinschreibung. Leer bleibt leer (= hauptgericht beim Lesen)."""
+    """typ (Tab Gerichte): leer/hauptgericht/beilage/dessert, ohne Gross-/Kleinschreibung. Leer bleibt leer (= hauptgericht beim Lesen)."""
     if v in ("", None):
         return ""
     t = str(v).strip().lower()
-    if t not in ("hauptgericht", "beilage"):
-        bad(feld, f'{feld} muss "hauptgericht" oder "beilage" sein (oder leer).')
+    if t not in ("hauptgericht", "beilage", "dessert"):
+        bad(feld, f'{feld} muss "hauptgericht", "beilage" oder "dessert" sein (oder leer).')
     return t
 
 

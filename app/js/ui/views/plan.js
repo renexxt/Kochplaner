@@ -18,7 +18,7 @@ const STATUS = {
   fehler: 'Nicht gespeichert', offline: 'Offline: nicht gespeichert',
 };
 
-export function planView(app, { overlay, setupNeeded }) {
+export function planView(app, { overlay, setupNeeded, go }) {
   const S = app.state;
   const drafts = new Map();
   const root = h('div', { class: 'view plan' });
@@ -111,7 +111,14 @@ export function planView(app, { overlay, setupNeeded }) {
           class: 'btn quiet small', 'data-testid': `${testid}-reroll`, disabled: slot.fixiert,
           'aria-label': `${beilage ? 'Beilage' : 'Hauptgericht'} neu würfeln, nur dieser Tag`,
           onclick: () => (beilage ? app.rerollBeilage(i) : app.reroll(i)),
-        }, icon('dice', 18), 'Neu würfeln')));
+        }, icon('dice', 18), 'Neu würfeln'),
+        // Kochbuch (Nachschlagewerk): eigener Link je Komponente, damit Hauptgericht und Beilage getrennt
+        // verlinkt sind (zwei Links an einem Tag mit Beilage), konsistent mit der sonstigen Trennung in F26.
+        g ? h('button', {
+          class: 'btn quiet small', 'data-testid': `${testid}-kochbuch`,
+          'aria-label': `${g.name} im Kochbuch ansehen`,
+          onclick: () => go('#/kochbuch/' + g.id),
+        }, icon('book', 18), 'Im Kochbuch ansehen') : null));
   }
 
   function dayCard(slot, i, state) {

@@ -78,7 +78,7 @@ Das Sheet hat sieben Tabs. Die Spaltennamen sind fest, weil auch der Claude-Chat
 | quelle | nein | z. B. „Screenshot 14.11.2026“ |
 | angelegt_am | ja | Datum |
 | status | nein | fertig oder idee, Standard fertig; „idee“ heißt: nur der Name steht fest, Zutaten fehlen noch; Shuffle und Tauschen ignorieren Ideen |
-| typ | nein | hauptgericht oder beilage, Standard hauptgericht (leere Zelle); bestehende Gerichte ohne diese Spalte bleiben Hauptgerichte |
+| typ | nein | hauptgericht, beilage oder dessert, Standard hauptgericht (leere Zelle); bestehende Gerichte ohne diese Spalte bleiben Hauptgerichte; dessert nimmt nie am Wochenplan-Würfeln teil (D74) |
 
 **Tab „Zutaten“**, eine Zeile pro Zutat:
 
