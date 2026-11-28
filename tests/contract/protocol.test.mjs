@@ -292,6 +292,12 @@ for (const kind of KINDS) {
       assert.equal(g.typ, 'hauptgericht');
     });
 
+    it('gericht_speichern: typ akzeptiert zusaetzlich "dessert" als dritten Wert (D74, Kochbuch-Ansicht)', async () => {
+      const r2 = await api.gerichtSpeichern({ name: 'Tiramisu', angelegt_am: '2026-11-14', typ: 'Dessert' });
+      const g2 = (await api.lesen()).daten.Gerichte.find((x) => x.id === r2.id);
+      assert.equal(g2.typ, 'dessert', 'ohne Gross-/Kleinschreibung wie hauptgericht/beilage');
+    });
+
     it('gericht_speichern: zutaten ersetzen alle Zutaten dieses Gerichts, andere bleiben, Reihenfolge der anderen bleibt', async () => {
       const vorher = (await api.lesen()).daten.Zutaten;
       const andere = vorher.filter((z) => z.gericht_id !== 'G004');

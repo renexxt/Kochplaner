@@ -10,6 +10,7 @@ import { planView } from './ui/views/plan.js';
 import { shoppingView } from './ui/views/shopping.js';
 import { dishesView } from './ui/views/dishes.js';
 import { dishFormView } from './ui/views/dishForm.js';
+import { kochbuchView } from './ui/views/kochbuch.js';
 import { rankingView } from './ui/views/ranking.js';
 import { settingsView } from './ui/views/settings.js';
 import { expensesView } from './ui/views/expenses.js';
@@ -64,6 +65,9 @@ const ROUTES = [
   { re: /^#\/einkauf$/, tab: 'einkauf', titel: 'Einkaufszettel', build: () => shoppingView(app, ctx), main: true },
   { re: /^#\/gerichte$/, tab: 'gerichte', titel: 'Gerichte', build: () => dishesView(app, ctx), main: true },
   { re: /^#\/gericht\/([\w-]+)$/, tab: 'gerichte', titel: 'Gericht', back: '#/gerichte', build: (m) => dishFormView(app, { id: m[1], go, reload }) },
+  // Kochbuch (Nachschlagewerk): von Tagesansicht und Gerichteliste aus erreichbar, "zurueck" fuehrt wie bei
+  // #/hilfe zum zuletzt besuchten Hauptbildschirm (lastMain), nicht zu einer fest verdrahteten Route.
+  { re: /^#\/kochbuch\/([\w-]+)$/, titel: 'Kochbuch', back: () => lastMain, build: (m) => kochbuchView(app, { id: m[1], go }) },
   { re: /^#\/rangliste$/, tab: 'rangliste', titel: 'Rangliste', build: () => rankingView(app, ctx), main: true },
   { re: /^#\/einstellungen$/, tab: 'einstellungen', titel: 'Einstellungen', build: () => settingsView(app, ctx), main: true },
   // Ausgaben (F25): eigenstaendiger Einstiegspunkt (Einstellungen, zusaetzlich ein Button auf dem Einkaufszettel),

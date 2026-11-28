@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalize, stripInternal } from '../../app/js/core/normalize.js';
+import { normalize, stripInternal, eligibleIds, selectableIds } from '../../app/js/core/normalize.js';
 import { parseAmount, toBool, parseDate, normUnit, nameKey, displayName, collate } from '../../app/js/core/parse.js';
 import { Fr } from '../../app/js/core/fraction.js';
 import { golden, FILES } from './helpers.mjs';
@@ -78,6 +78,19 @@ test('typ: leer oder unbekannt wird hauptgericht, "beilage" ohne Gross-/Kleinsch
     { id: 'A5', name: 'Unsinn bleibt Hauptgericht', typ: 'unsinn' },
   ] });
   assert.deepEqual(n.gerichte.map((g) => g.typ), ['hauptgericht', 'hauptgericht', 'beilage', 'beilage', 'hauptgericht']);
+});
+
+test('typ: "dessert" (D74) bleibt ein eigener dritter Wert; eligibleIds/selectableIds fuer hauptgericht/beilage ignorieren ihn automatisch', () => {
+  const n = normalize({ Gerichte: [
+    { id: 'A1', name: 'Tiramisu', typ: 'Dessert', aktiv: 'ja', status: 'fertig' },
+    { id: 'A2', name: 'Haupt', aktiv: 'ja', status: 'fertig' },
+    { id: 'A3', name: 'Beilage', typ: 'beilage', aktiv: 'ja', status: 'fertig' },
+  ] });
+  assert.equal(n.gerichte.find((g) => g.id === 'A1').typ, 'dessert', 'ohne Gross-/Kleinschreibung wie beilage');
+  assert.deepEqual(eligibleIds(n, 'alle', 'hauptgericht'), ['A2'], 'Dessert taucht nicht im Hauptgericht-Pool des Wochenplan-Wuerfelns auf');
+  assert.deepEqual(eligibleIds(n, 'alle', 'beilage'), ['A3'], 'Dessert taucht auch nicht im Beilage-Pool auf');
+  assert.deepEqual(selectableIds(n, 'hauptgericht'), ['A2']);
+  assert.deepEqual(selectableIds(n, 'beilage'), ['A3']);
 });
 
 test('Plan: beilage_id wird gelesen (leer, wenn nicht gesetzt), fliesst nicht in die Sperrfrist-Historie des Hauptgerichts ein', () => {
