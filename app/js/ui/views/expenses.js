@@ -4,7 +4,7 @@
 import { h, clear } from '../dom.js';
 import { formatDE } from '../../core/dates.js';
 import { deNum } from '../../core/format.js';
-import { parseBetrag, betragGueltig, BETRAG_MAX, sortAusgaben } from '../../core/expenses.js';
+import { parseBetrag, betragGueltig, BETRAG_MAX, sortAusgaben, ausgabenStatistik } from '../../core/expenses.js';
 import { fehlerInfo } from '../../state.js';
 
 export function expensesView(app, { setupNeeded }) {
@@ -52,6 +52,24 @@ export function expensesView(app, { setupNeeded }) {
 
   const listeEl = h('ul', { class: 'rank-list', 'data-testid': 'ausgaben-liste' });
   const fehlerBox = h('div', {});
+  const uebersichtEl = h('ul', { class: 'rank-list', 'data-testid': 'ausgaben-uebersicht' });
+
+  function renderUebersicht() {
+    clear(uebersichtEl);
+    const stat = ausgabenStatistik(S.ausgaben || []);
+    if (!stat.anzahl) {
+      uebersichtEl.append(h('li', { class: 'empty', 'data-testid': 'ausgaben-uebersicht-leer' }, S.ausgabenLoading ? 'Lädt …' : 'Noch keine Ausgaben erfasst.'));
+      return;
+    }
+    const zeile = (label, testid, ...wert) => h('li', {},
+      h('span', { class: 'nm' }, label),
+      h('span', { class: 'sc', 'data-testid': testid }, ...wert));
+    uebersichtEl.append(
+      zeile('Gesamtsumme', 'ausgaben-uebersicht-gesamt', h('b', {}, `${deNum(stat.summe, 2)} €`)),
+      zeile('Anzahl Einträge', 'ausgaben-uebersicht-anzahl', h('b', {}, String(stat.anzahl))),
+      zeile('Ø pro Woche', 'ausgaben-uebersicht-pro-woche', h('b', {}, `${deNum(stat.proWoche, 2)} €`)),
+      zeile('Höchste Einzelausgabe', 'ausgaben-uebersicht-hoechste', h('b', {}, `${deNum(stat.hoechste.betrag, 2)} €`), ` – ${stat.hoechste.beschreibung}`));
+  }
 
   function renderFehler() {
     clear(fehlerBox);
@@ -85,11 +103,14 @@ export function expensesView(app, { setupNeeded }) {
       msg,
       saveBtn),
     h('section', { class: 'card' },
+      h('h2', {}, 'Übersicht'),
+      uebersichtEl),
+    h('section', { class: 'card' },
       h('h2', {}, 'Zuletzt erfasst'),
       fehlerBox,
       listeEl));
 
-  renderListe(); renderFehler();
+  renderListe(); renderFehler(); renderUebersicht();
   app.loadAusgaben();
-  return { el: root, update: () => { renderListe(); renderFehler(); } };
+  return { el: root, update: () => { renderListe(); renderFehler(); renderUebersicht(); } };
 }
