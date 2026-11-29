@@ -1,10 +1,13 @@
-// Plan-Ansicht (F01 bis F05, F10, F22, F26, F27): Startdatum, Wochenraster, 7 Tage mit Hauptgericht und Beilage,
-// Shuffle, Tag aendern, fixieren, Portionen, Zubereitung, Bewerten
+// Plan-Ansicht (F01 bis F05, F10, F22, F26, F27): Startdatum, Dashboard (Wochenraster, Wochenkalorien, Ausgaben -
+// individualisierbar, Auftrag vom 29.11.2026), 7 Tage mit Hauptgericht und Beilage, Shuffle, Tag aendern,
+// fixieren, Portionen, Zubereitung, Bewerten, "Nie wieder" direkt vom Tag aus.
 import { h, icon, clear } from '../dom.js';
 import { weekDays, formatDE, addDays } from '../../core/dates.js';
 import { kcalTag } from '../../core/kcal.js';
 import { ratingStats } from '../../core/ratings.js';
 import { deNum, stars } from '../../core/format.js';
+import { sortAusgaben } from '../../core/expenses.js';
+import { normalizeDashboardPrefs, moveKachel, toggleHidden, wochenKcal, summeAusgaben } from '../../core/dashboard.js';
 import { openChooser } from '../chooser.js';
 import { weekGrid } from '../weekgrid.js';
 import { MIN_PORTIONEN, MAX_PORTIONEN } from '../../core/plan.js';
@@ -21,6 +24,10 @@ const STATUS = {
 export function planView(app, { overlay, setupNeeded, go }) {
   const S = app.state;
   const drafts = new Map();
+  // Anpassen-Modus der Dashboard-Kacheln: reiner UI-Zustand dieser Ansicht, bewusst NICHT gespeichert - nach
+  // einem Neuladen ist er immer wieder aus. Reihenfolge/Sichtbarkeit selbst stehen in app.state.prefs.dashboard
+  // (siehe dashPrefs/setDashPrefs unten) und bleiben ueber storage.js erhalten (wie tourDone).
+  let editing = false;
   const root = h('div', { class: 'view plan' });
   if (!S.setup) { root.append(setupNeeded()); return { el: root }; }
 
@@ -40,12 +47,101 @@ export function planView(app, { overlay, setupNeeded, go }) {
   const listEl = h('ol', { class: 'days', 'data-testid': 'plan-tage' });
   const grid = weekGrid(app, { listEl });
 
+  // ---- Dashboard: drei individualisierbare Kacheln (Wochenraster, Wochenkalorien, Ausgaben). Reihenfolge und
+  // Sichtbarkeit liegen in app.state.prefs.dashboard; dashPrefs() liest sie tolerant (normalizeDashboardPrefs),
+  // setDashPrefs() schreibt ueber das vorhandene app.setPrefs (storage.js) - kein neuer Speicherschluessel.
+  const dashPrefs = () => normalizeDashboardPrefs(S.prefs.dashboard);
+  const setDashPrefs = (p) => app.setPrefs({ dashboard: normalizeDashboardPrefs(p) });
+
+  // Baut eine Kachel mit den drei Anpassen-Knoepfen (hoch, runter, ein-/ausblenden). Die Knoepfe bleiben immer
+  // im DOM (nur per "hidden" ein-/ausgeblendet), damit renderDashboard() nichts an- und abbauen muss.
+  function kachel(id, titel, ...body) {
+    const upBtn = h('button', {
+      class: 'icon-btn', 'data-testid': `dash-${id}-hoch`, 'aria-label': `${titel} nach oben verschieben`,
+      onclick: () => setDashPrefs({ order: moveKachel(dashPrefs().order, id, -1), hidden: dashPrefs().hidden }),
+    }, icon('up', 18));
+    const downBtn = h('button', {
+      class: 'icon-btn', 'data-testid': `dash-${id}-runter`, 'aria-label': `${titel} nach unten verschieben`,
+      onclick: () => setDashPrefs({ order: moveKachel(dashPrefs().order, id, 1), hidden: dashPrefs().hidden }),
+    }, icon('down', 18));
+    const eyeBtn = h('button', {
+      class: 'icon-btn', 'data-testid': `dash-${id}-sichtbar`,
+      onclick: () => setDashPrefs({ order: dashPrefs().order, hidden: toggleHidden(dashPrefs().hidden, id) }),
+    });
+    const ctl = h('div', { class: 'dash-ctl row', 'data-testid': `dash-${id}-ctl` }, upBtn, downBtn, eyeBtn);
+    const el = h('section', { class: 'card dash-kachel', 'data-testid': `dash-${id}` }, h('h3', {}, titel), ...body, ctl);
+    return { id, titel, el, upBtn, downBtn, eyeBtn, ctl };
+  }
+
+  const wgKachel = kachel('wochenraster', 'Woche auf einen Blick', grid.el);
+  wgKachel.el.classList.add('week-grid-card');
+
+  const wkSummeEl = h('p', { class: 'dash-big', 'data-testid': 'dash-wochenkalorien-summe' });
+  const wkHintEl = h('p', { class: 'hint', 'data-testid': 'dash-wochenkalorien-hinweis' });
+  const wkKachel = kachel('wochenkalorien', 'Kalorien diese Woche', wkSummeEl, wkHintEl);
+
+  const ausSummeEl = h('p', { class: 'dash-big', 'data-testid': 'dash-ausgaben-summe' });
+  const ausListeEl = h('ul', { class: 'dash-mini-liste', 'data-testid': 'dash-ausgaben-liste' });
+  const ausLinkBtn = h('button', { class: 'btn quiet small', 'data-testid': 'dash-ausgaben-link', onclick: () => go('#/ausgaben') }, 'Alle Ausgaben', icon('chevron', 16));
+  const ausKachel = kachel('ausgaben', 'Ausgaben', ausSummeEl, h('p', { class: 'hint' }, 'diese Woche ausgegeben'), ausListeEl, ausLinkBtn);
+
+  const KACHELN = { wochenraster: wgKachel, wochenkalorien: wkKachel, ausgaben: ausKachel };
+
+  const anpassenBtn = h('button', {
+    class: 'btn quiet small', 'data-testid': 'btn-dashboard-anpassen', 'aria-pressed': 'false',
+    onclick: () => { editing = !editing; renderList(); },
+  }, 'Anpassen');
+  const dashListEl = h('div', { class: 'dash-liste', 'data-testid': 'dashboard-kacheln' });
+
+  // Zahlen/Hinweise der Kacheln aktualisieren und Reihenfolge/Sichtbarkeit anwenden. Baut die Kacheln nicht neu
+  // auf (siehe kachel() oben), nur dashListEl wird geleert und in der aktuellen Reihenfolge neu befuellt -
+  // append() verschiebt die vorhandenen Kachel-Elemente, erzeugt sie nicht neu (Fokus/Zustand bleiben erhalten).
+  function renderDashboard() {
+    anpassenBtn.textContent = editing ? 'Fertig' : 'Anpassen';
+    anpassenBtn.setAttribute('aria-pressed', editing ? 'true' : 'false');
+
+    const wk = wochenKcal(S.norm, S.slots);
+    if (wk.tage > 0) {
+      wkSummeEl.hidden = false;
+      wkSummeEl.textContent = `${wk.ca ? 'ca. ' : ''}${deNum(wk.summe)} kcal`;
+      wkHintEl.textContent = `${wk.tage} von 7 Tagen mit kcal-Angabe${wk.fehlt ? `, ${wk.fehlt} ohne Angabe` : ''}`;
+    } else {
+      wkSummeEl.hidden = true;
+      wkHintEl.textContent = 'Noch keine Kalorienangaben für diese Woche.';
+    }
+
+    const bisIso = addDays(S.startIso, 6);
+    ausSummeEl.textContent = `${deNum(summeAusgaben(S.ausgaben, S.startIso, bisIso), 2)} €`;
+    clear(ausListeEl);
+    const letzteAusgaben = sortAusgaben(S.ausgaben || []).slice(0, 2);
+    if (!letzteAusgaben.length) ausListeEl.append(h('li', { class: 'hint' }, 'Noch keine Ausgaben erfasst.'));
+    else for (const a of letzteAusgaben) ausListeEl.append(h('li', {}, h('span', {}, a.beschreibung), h('span', {}, `${deNum(a.betrag, 2)} €`)));
+
+    const dp = dashPrefs();
+    clear(dashListEl);
+    dp.order.forEach((id, pos) => {
+      const k = KACHELN[id];
+      const versteckt = dp.hidden.includes(id);
+      if (versteckt && !editing) return; // ausser im Anpassen-Modus verschwindet eine versteckte Kachel ganz
+      k.el.classList.toggle('versteckt', versteckt);
+      k.ctl.hidden = !editing;
+      k.upBtn.disabled = pos === 0;
+      k.downBtn.disabled = pos === dp.order.length - 1;
+      clear(k.eyeBtn);
+      k.eyeBtn.append(icon(versteckt ? 'eye-off' : 'eye', 18));
+      k.eyeBtn.setAttribute('aria-label', versteckt ? `${k.titel} einblenden` : `${k.titel} ausblenden`);
+      k.eyeBtn.setAttribute('aria-pressed', versteckt ? 'true' : 'false');
+      dashListEl.append(k.el);
+    });
+  }
+
   root.append(
     h('section', { class: 'card start', 'data-tour': 'start' },
       h('label', { for: 'startdatum', class: 'lbl' }, 'Startdatum'),
       h('div', { class: 'row' }, startInput, h('button', { class: 'btn quiet', 'aria-label': 'Heute als Start', 'data-testid': 'start-heute', onclick: () => { app.setStart(app.today()); } }, 'Heute')),
       rangeEl),
-    h('section', { class: 'card week-grid-card' }, h('h2', {}, 'Woche auf einen Blick'), grid.el),
+    h('div', { class: 'row between dash-head' }, h('h2', {}, 'Dashboard'), anpassenBtn),
+    dashListEl,
     h('div', { class: 'actions row shuffle-row' }, shuffleDiaetBtn, shuffleAlleBtn, shuffleLeckerBtn),
     h('div', { class: 'actions row' }, shuffleBeilageBtn),
     warnEl, statusEl, listEl);
@@ -101,10 +197,14 @@ export function planView(app, { overlay, setupNeeded, go }) {
         onclick: () => openChooser(app, i, overlay, { typ: beilage ? 'beilage' : 'hauptgericht' }),
       }, h('span', { class: 'dish-name' }, g ? g.name : (beilage ? 'Beilage hinzufügen' : 'Gericht wählen')),
       g && st ? h('span', { class: 'avg', 'data-testid': `${testid}-schnitt` }, `Ø ${deNum(st.durchschnitt, 1)} (${st.anzahl})`) : null, icon('chevron', 18)),
-      g ? h('p', { class: 'kcal', 'data-testid': `${testid}-kcal` },
-        kcalInfo.kcal_pro_portion !== null
-          ? [h('span', { 'data-testid': `${testid}-kcal-pro` }, kcalInfo.text), ' · ', h('span', { 'data-testid': `${testid}-kcal-gesamt` }, `${deNum(kcalInfo.kcal_gesamt)} kcal gesamt`)]
-          : h('span', { class: 'missing', 'data-testid': `${testid}-kcal-fehlt` }, 'kcal fehlt')) : null,
+      // kcal pro Portion ist immer die grosse, auffaellige Zahl und aendert sich nie durch die Portionenwahl
+      // (sie steht schon vorher nicht von portionen ab, siehe kcal.js); kcal gesamt bleibt als kleinere
+      // Zusatzinfo sichtbar (F04 bleibt technisch erfuellt, nur die visuelle Gewichtung aendert sich).
+      g ? (kcalInfo.kcal_pro_portion !== null
+        ? h('div', { class: 'kcal-block', 'data-testid': `${testid}-kcal` },
+            h('p', { class: 'kcal-pro', 'data-testid': `${testid}-kcal-pro` }, kcalInfo.text),
+            h('p', { class: 'kcal-gesamt', 'data-testid': `${testid}-kcal-gesamt` }, `${deNum(kcalInfo.kcal_gesamt)} kcal gesamt`))
+        : h('p', { class: 'kcal', 'data-testid': `${testid}-kcal` }, h('span', { class: 'missing', 'data-testid': `${testid}-kcal-fehlt` }, 'kcal fehlt'))) : null,
       schritteBlock(g, `${testid}-schritte`),
       h('div', { class: 'row' },
         h('button', {
@@ -118,7 +218,16 @@ export function planView(app, { overlay, setupNeeded, go }) {
           class: 'btn quiet small', 'data-testid': `${testid}-kochbuch`,
           'aria-label': `${g.name} im Kochbuch ansehen`,
           onclick: () => go('#/kochbuch/' + g.id),
-        }, icon('book', 18), 'Im Kochbuch ansehen') : null));
+        }, icon('book', 18), 'Im Kochbuch ansehen') : null,
+        // Schnelles Feedback direkt vom Tag aus (Auftrag "Dashboard", Punkt 5): derselbe nie_wieder-Schalter wie
+        // in der Gerichteliste (app.setDishFlag, dishes.js), nur von hier aus erreichbar. Wirkt erst beim
+        // naechsten Wuerfeln (eligibleIds/selectableIds schliessen nie_wieder aus), aendert diesen Tag nicht.
+        g ? h('button', {
+          class: 'btn quiet small nie' + (g.nie_wieder ? ' on' : ''), 'data-testid': `${testid}-nie-wieder`,
+          'aria-pressed': g.nie_wieder ? 'true' : 'false',
+          'aria-label': `${g.name}: ${g.nie_wieder ? 'Markierung "nie wieder" aufheben' : 'als "nie wieder" markieren, wird dann nicht mehr vorgeschlagen'}`,
+          onclick: () => app.setDishFlag(g.id, 'nie_wieder', !g.nie_wieder),
+        }, 'Nie wieder') : null));
   }
 
   function dayCard(slot, i, state) {
@@ -165,6 +274,7 @@ export function planView(app, { overlay, setupNeeded, go }) {
     const state = { stats: ratingStats(S.norm), rateShown: false };
     S.slots.forEach((slot, i) => listEl.append(dayCard(slot, i, state)));
     grid.update();
+    renderDashboard();
     if (keep) {
       const el = listEl.querySelector(`[data-testid="${keep.id}"]`);
       if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(keep.s, keep.e); } catch { /* egal */ } }
@@ -172,5 +282,9 @@ export function planView(app, { overlay, setupNeeded, go }) {
   }
 
   renderList();
+  // Ausgaben (F25): eigener, unabhaengiger Zustand (siehe state.js), wird beim Oeffnen des Dashboards einmal
+  // geladen - genau wie expensesView das bisher schon beim Oeffnen von #/ausgaben macht. Die Dashboard-Kachel
+  // zeigt bis zur Antwort den zuletzt lokal gemerkten Stand (persistAusgaben in state.js), nicht "0 €".
+  app.loadAusgaben();
   return { el: root, update: renderList };
 }
