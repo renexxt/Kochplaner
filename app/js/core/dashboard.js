@@ -49,7 +49,9 @@ const rund4 = (n) => Math.round(n * 1e4) / 1e4;
  * Summe der kcal pro Portion (Hauptgericht + Beilage, wenn beide eine Zahl liefern) ueber alle Tage mit
  * mindestens einem Gericht. Tage ganz ohne Gericht zaehlen nicht mit (nicht einmal als "fehlt"); ein Tag mit
  * Gericht, aber ganz ohne kcal-Zahl (weder Haupt- noch Beilagegericht zuordenbar), zaehlt als "fehlt".
- * Rueckgabe: { summe, tage, fehlt, ca } - ca = true, wenn mindestens ein beitragender Tag eine Schaetzung ist.
+ * Rueckgabe: { summe, tage, fehlt, ca, durchschnitt } - ca = true, wenn mindestens ein beitragender Tag eine
+ * Schaetzung ist; durchschnitt = summe/tage (kcal pro Tag im Schnitt, nur ueber die Tage mit Zahl), null ohne
+ * jede Zahl (tage = 0), damit die Oberflaeche nicht faelschlich "0 kcal/Tag" anzeigt.
  */
 export function wochenKcal(norm, slots) {
   const dish = (id) => norm.gerichte.find((g) => g.id === id) || null;
@@ -64,7 +66,8 @@ export function wochenKcal(norm, slots) {
       || (kt.beilage && kt.beilage.kcal_gesamt !== null ? kt.beilage : null);
     if (wert) { summe += wert.kcal_gesamt; tage += 1; if (wert.ca) ca = true; } else fehlt += 1;
   }
-  return { summe: rund4(summe), tage, fehlt, ca };
+  const durchschnitt = tage > 0 ? rund4(summe / tage) : null;
+  return { summe: rund4(summe), tage, fehlt, ca, durchschnitt };
 }
 
 /** Summe aller Ausgaben mit datum zwischen vonIso und bisIso (beide einschliesslich; ISO "JJJJ-MM-TT" ist

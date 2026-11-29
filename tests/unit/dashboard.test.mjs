@@ -56,7 +56,7 @@ const zutat = (name, menge, einheit) => ({ name, menge, einheit });
 test('Dashboard wochenKcal: Tage ohne jedes Gericht zaehlen nicht mit (auch nicht als "fehlt")', () => {
   const norm = { gerichte: [], lebensmittel: [], richtgewichte: [] };
   const slots = [{ gericht_id: null, beilage_id: null }, { gericht_id: null, beilage_id: null }];
-  assert.deepEqual(wochenKcal(norm, slots), { summe: 0, tage: 0, fehlt: 0, ca: false });
+  assert.deepEqual(wochenKcal(norm, slots), { summe: 0, tage: 0, fehlt: 0, ca: false, durchschnitt: null });
 });
 
 test('Dashboard wochenKcal: addiert kcal pro Portion ueber Hauptgericht und Beilage je Tag; Tage mit Gericht, aber ganz ohne Zahl, zaehlen als "fehlt"', () => {
@@ -85,13 +85,23 @@ test('Dashboard wochenKcal: addiert kcal pro Portion ueber Hauptgericht und Beil
   assert.equal(r.fehlt, 1, 'ein Tag mit Gericht, aber ohne jede kcal-Zahl (Tag 2)');
   assert.equal(r.summe, 400 + 180 + 50 + 180);
   assert.equal(r.ca, true, 'mindestens ein beitragender Tag ist eine Schaetzung (Tag 5)');
+  assert.equal(r.durchschnitt, (400 + 180 + 50 + 180) / 4, 'Durchschnitt zaehlt nur ueber die Tage mit Zahl (4), nicht ueber alle 7 Plan-Tage');
 });
 
 test('Dashboard wochenKcal: ohne jede Schaetzung bleibt ca. false', () => {
   const norm = { gerichte: [gericht('G1', 400), gericht('G2', 200)], lebensmittel: [], richtgewichte: [] };
   const slots = [{ gericht_id: 'G1', beilage_id: null }, { gericht_id: 'G2', beilage_id: null }];
   const r = wochenKcal(norm, slots);
-  assert.deepEqual(r, { summe: 600, tage: 2, fehlt: 0, ca: false });
+  assert.deepEqual(r, { summe: 600, tage: 2, fehlt: 0, ca: false, durchschnitt: 300 });
+});
+
+test('Dashboard wochenKcal: Durchschnitt rundet (nicht glatt teilbare Summe)', () => {
+  const norm = { gerichte: [gericht('G1', 100), gericht('G2', 100), gericht('G3', 101)], lebensmittel: [], richtgewichte: [] };
+  const slots = [{ gericht_id: 'G1', beilage_id: null }, { gericht_id: 'G2', beilage_id: null }, { gericht_id: 'G3', beilage_id: null }];
+  const r = wochenKcal(norm, slots);
+  assert.equal(r.summe, 301);
+  assert.equal(r.tage, 3);
+  assert.equal(r.durchschnitt, Math.round((301 / 3) * 1e4) / 1e4, 'auf 4 Nachkommastellen gerundet wie die Summe (rund4)');
 });
 
 // ---- summeAusgaben: Summe im Zeitraum (beide Grenzen einschliesslich) ------------------------------------------
