@@ -44,6 +44,11 @@ const PATHS = {
   share: '<path d="M12 4v11M8 8l4-4 4 4M6 13v6h12v-6"/>',
   edit: '<path d="M5 19l1-4L16.5 4.5a2 2 0 0 1 3 3L9 18z"/>',
   archive: '<rect x="4" y="5" width="16" height="4" rx="1"/><path d="M6 9v10h12V9M10 13h4"/>',
+  // Dashboard (Kacheln anpassen): Reihenfolge (up/down) und Sichtbarkeit (eye/eye-off)
+  up: '<path d="M12 19V5M5 12l7-7 7 7"/>',
+  down: '<path d="M12 5v14M19 12l-7 7-7-7"/>',
+  eye: '<path d="M2 12S5.5 5 12 5s10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
+  'eye-off': '<path d="M3 3l18 18M10.6 5.1A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a15.6 15.6 0 0 1-3 3.9M6.5 6.7C4 8.5 2 12 2 12s3.5 7 10 7c1.4 0 2.6-.2 3.7-.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
 };
 export function icon(name, size = 22) {
   const span = document.createElement('span');

@@ -85,9 +85,21 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .shuffle-row .btn .ico { flex-shrink: 0; }
 .plan-status { font-size: .85rem; color: var(--muted); min-height: 1.2em; margin: 6px 2px; }
 
+/* Dashboard (Plan als Uebersicht, individualisierbar): drei Kacheln (Wochenraster, Wochenkalorien, Ausgaben) */
+.dash-head { margin: 14px 0 2px; }
+.dash-head h2 { font-size: 1.05rem; }
+.dash-liste { display: grid; gap: 12px; margin-bottom: 4px; }
+.dash-kachel h3 { margin: 0 0 8px 2px; font-size: 1rem; }
+.dash-kachel.versteckt { opacity: .5; }
+.dash-ctl { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line); justify-content: flex-end; }
+.dash-big { font-size: 1.6rem; font-weight: 700; margin: 2px 0; }
+.dash-mini-liste { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+.dash-mini-liste li { display: flex; justify-content: space-between; gap: 10px; font-size: .86rem; color: var(--muted); }
+.btn.nie.on { color: var(--err-ink); border-color: var(--err-ink); background: var(--err-bg); }
+
 /* Wochenraster (F27): kompakte Mo-So-aehnliche Gesamtuebersicht ueber die 7 Tage des gewaehlten Startdatums */
 .week-grid-card { padding-left: 8px; padding-right: 8px; }
-.week-grid-card h2 { margin: 0 0 8px 4px; font-size: 1rem; }
+.week-grid-card h3 { margin: 0 0 8px 4px; }
 .week-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .week-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 62px; min-width: 44px; padding: 4px 2px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; cursor: pointer; text-align: center; }
 .week-cell.heute { box-shadow: 0 0 0 2px var(--accent); background: var(--accent-soft); }
@@ -107,6 +119,11 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .dish-btn .avg { font-size: .82rem; color: var(--muted); }
 .kcal { margin: 0 0 6px; font-size: .92rem; color: var(--muted); }
 .kcal .missing { color: var(--warn-ink); font-weight: 600; }
+/* kcal pro Portion ist immer die grosse, auffaellige Hauptzahl (aendert sich nie durch die Portionenwahl);
+   kcal gesamt bleibt als kleinere Zusatzinfo sichtbar (F04 bleibt erfuellt, nur die Gewichtung aendert sich). */
+.kcal-block { margin: 0 0 6px; }
+.kcal-pro { margin: 0; font-size: 1.25rem; font-weight: 700; color: var(--ink); }
+.kcal-gesamt { margin: 1px 0 0; font-size: .8rem; color: var(--muted); font-weight: 400; }
 .kcal.zusammen { font-weight: 600; color: var(--ink); border-top: 1px dashed var(--line); padding-top: 8px; margin-top: 2px; }
 /* Hauptgericht und Beilage einer Mahlzeit (F26): getrennt bedienbar, deshalb optisch klar getrennt */
 .meal-part { margin: 4px 0 10px; }
