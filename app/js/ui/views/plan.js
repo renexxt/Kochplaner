@@ -103,8 +103,8 @@ export function planView(app, { overlay, setupNeeded, go }) {
     const wk = wochenKcal(S.norm, S.slots);
     if (wk.tage > 0) {
       wkSummeEl.hidden = false;
-      wkSummeEl.textContent = `${wk.ca ? 'ca. ' : ''}${deNum(wk.summe)} kcal`;
-      wkHintEl.textContent = `${wk.tage} von 7 Tagen mit kcal-Angabe${wk.fehlt ? `, ${wk.fehlt} ohne Angabe` : ''}`;
+      wkSummeEl.textContent = `${wk.ca ? 'ca. ' : ''}${deNum(wk.durchschnitt)} kcal/Tag`;
+      wkHintEl.textContent = `Ø aus ${wk.tage} von 7 Tagen${wk.fehlt ? `, ${wk.fehlt} ohne Angabe` : ''} · Woche gesamt ${deNum(wk.summe)} kcal`;
     } else {
       wkSummeEl.hidden = true;
       wkHintEl.textContent = 'Noch keine Kalorienangaben für diese Woche.';
