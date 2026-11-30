@@ -4,11 +4,44 @@
   --warn-bg: #fdf0d9; --warn-ink: #7a4a05; --err-bg: #fde7e4; --err-ink: #9c231a; --ok-bg: #e2f1e8; --ok-ink: #1d5a3a;
   --radius: 16px; --tap: 48px; --shadow: 0 1px 2px rgba(40, 30, 10, .07), 0 4px 14px rgba(40, 30, 10, .06);
   --top: calc(56px + env(safe-area-inset-top)); --bottom: calc(64px + env(safe-area-inset-bottom));
+  /* Dashboard-Kachel-Akzente (Skins, Auftrag vom 29.11.2026): im Hell- und Dunkel-Skin bewusst einheitlich
+     (= --accent, siehe dash-kachel weiter unten), nur der Skin "bunt" setzt drei unterschiedliche, kraeftige
+     Farben (siehe html[data-skin="bunt"] unten). */
+  --dash-accent-wochenraster: var(--accent); --dash-accent-wochenkalorien: var(--accent); --dash-accent-ausgaben: var(--accent);
   color-scheme: light dark;
 }
+/* Automatisches Hell/Dunkel nach Systemeinstellung - gilt nur, solange noch KEIN Skin gewaehlt ist (kein
+   data-skin-Attribut, siehe Einstellungen > Darstellung und main.js). Das ist die Abwaertskompatibilitaet:
+   wer die App schon kennt und nie einen Skin waehlt, sieht exakt das bisherige Verhalten. Sobald ein Skin
+   gewaehlt ist (auch "Hell" oder "Dunkel" explizit), greift stattdessen html[data-skin="..."] unten, unabhaengig
+   von der Systemeinstellung. */
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #131916; --card: #1c2420; --ink: #ecefe9; --muted: #9aa69d; --line: #2c3731; --accent: #5cb88a; --accent-ink: #0c1a12; --accent-soft: #223a2e; --accent-dark: #7fd0a6;
+  :root:not([data-skin]) { --bg: #131916; --card: #1c2420; --ink: #ecefe9; --muted: #9aa69d; --line: #2c3731; --accent: #5cb88a; --accent-ink: #0c1a12; --accent-soft: #223a2e; --accent-dark: #7fd0a6;
     --warn-bg: #3b2f14; --warn-ink: #f2cf8b; --err-bg: #3d1e1b; --err-ink: #ffb4ab; --ok-bg: #1f3a2b; --ok-ink: #a6e2c0; --shadow: none; }
+}
+/* Skins (Einstellungen > Darstellung, Auftrag vom 29.11.2026): explizite Wahl, gespeichert in
+   app.state.prefs.skin, angewendet als html[data-skin] in main.js. "hell"/"dunkel" wiederholen bewusst die
+   Werte von :root bzw. der Systemabfrage oben, wirken aber erzwungen, unabhaengig von der Systemeinstellung. */
+html[data-skin="hell"] {
+  --bg: #faf5ec; --card: #ffffff; --ink: #25302a; --muted: #66716a; --line: #e7dfd0;
+  --accent: #2f6b4f; --accent-ink: #ffffff; --accent-soft: #e2efe7; --accent-dark: #22513c;
+  --warn-bg: #fdf0d9; --warn-ink: #7a4a05; --err-bg: #fde7e4; --err-ink: #9c231a; --ok-bg: #e2f1e8; --ok-ink: #1d5a3a;
+  --shadow: 0 1px 2px rgba(40, 30, 10, .07), 0 4px 14px rgba(40, 30, 10, .06);
+  --dash-accent-wochenraster: var(--accent); --dash-accent-wochenkalorien: var(--accent); --dash-accent-ausgaben: var(--accent);
+}
+html[data-skin="dunkel"] {
+  --bg: #131916; --card: #1c2420; --ink: #ecefe9; --muted: #9aa69d; --line: #2c3731;
+  --accent: #5cb88a; --accent-ink: #0c1a12; --accent-soft: #223a2e; --accent-dark: #7fd0a6;
+  --warn-bg: #3b2f14; --warn-ink: #f2cf8b; --err-bg: #3d1e1b; --err-ink: #ffb4ab; --ok-bg: #1f3a2b; --ok-ink: #a6e2c0; --shadow: none;
+  --dash-accent-wochenraster: var(--accent); --dash-accent-wochenkalorien: var(--accent); --dash-accent-ausgaben: var(--accent);
+}
+html[data-skin="bunt"] {
+  --bg: #fff4e6; --card: #ffffff; --ink: #2b1a3d; --muted: #7a5c8a; --line: #f3cfa3;
+  --accent: #d6491f; --accent-ink: #ffffff; --accent-soft: #ffe3d1; --accent-dark: #9c3414;
+  --warn-bg: #fff0b8; --warn-ink: #7a4a05; --err-bg: #ffe0e0; --err-ink: #b3261e; --ok-bg: #d8f5e2; --ok-ink: #0f6b3c;
+  --shadow: 0 2px 4px rgba(120, 40, 10, .14), 0 6px 18px rgba(120, 40, 10, .10);
+  /* Drei kraeftige, unterschiedliche Farben je Dashboard-Kachel (Blau/Orange/Gruen) - nur hier, siehe oben. */
+  --dash-accent-wochenraster: #2f6fb0; --dash-accent-wochenkalorien: #d6491f; --dash-accent-ausgaben: #2f8f5b;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); }
@@ -57,6 +90,10 @@ input[type=checkbox] { width: 24px; height: 24px; min-height: 24px; padding: 0; 
 input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
 .field { display: block; margin: 10px 0; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* Darstellung (3 Skins, Einstellungen, Auftrag 29.11.2026): drei gleich breite Knoepfe nebeneinander, auch auf
+   dem schmalen iPhone (weniger seitliches Padding als .btn normal hat, damit "Dunkel" nicht knapp wird). */
+.skin-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+.skin-choices .btn { padding: 0 6px; }
 .search { display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; }
 .search input { border: 0; min-height: 46px; padding: 0; background: transparent; }
 .search input:focus-visible { outline: none; }
@@ -89,10 +126,34 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .dash-head { margin: 14px 0 2px; }
 .dash-head h2 { font-size: 1.05rem; }
 .dash-liste { display: grid; gap: 12px; margin-bottom: 4px; }
-.dash-kachel h3 { margin: 0 0 8px 2px; font-size: 1rem; }
+/* Icon neben dem Kachel-Titel + farbiger linker Rahmen (Dashboard-Redesign 29.11.2026): die drei --dash-accent-*
+   Variablen sind im Hell/Dunkel-Skin bewusst alle gleich --accent (siehe :root), nur "bunt" setzt je Kachel
+   eine eigene kraeftige Farbe (siehe html[data-skin="bunt"]). */
+.dash-kachel { border-left: 4px solid var(--accent); }
+.dash-kachel--wochenraster { border-left-color: var(--dash-accent-wochenraster); }
+.dash-kachel--wochenkalorien { border-left-color: var(--dash-accent-wochenkalorien); }
+.dash-kachel--ausgaben { border-left-color: var(--dash-accent-ausgaben); }
+.dash-kachel h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px 2px; font-size: 1rem; }
+.dash-kachel--wochenraster h3 .ico { color: var(--dash-accent-wochenraster); }
+.dash-kachel--wochenkalorien h3 .ico { color: var(--dash-accent-wochenkalorien); }
+.dash-kachel--ausgaben h3 .ico { color: var(--dash-accent-ausgaben); }
 .dash-kachel.versteckt { opacity: .5; }
+.dash-kachel.dragging { opacity: .4; }
 .dash-ctl { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line); justify-content: flex-end; }
+/* Drag-Griff zum Umsortieren (zusaetzlich zu hoch/runter, nicht als Ersatz): nur im Anpassen-Modus sichtbar
+   (hidden steht auf dem ganzen dash-ctl) und draggable (wird in plan.js gesetzt). margin-right:auto schiebt
+   hoch/runter/Auge weiter nach rechts, der Griff bleibt links aussen - wie ein klassischer Drag-Handle. */
+.drag-handle { cursor: grab; margin-right: auto; color: var(--muted); }
+.drag-handle:active { cursor: grabbing; }
 .dash-big { font-size: 1.6rem; font-weight: 700; margin: 2px 0; }
+/* Balkendiagramm der Wochenkalorien-Kachel (7 Saeulen Mo-So, Auftrag 29.11.2026): feste Hoehe, iPhone-schmal-
+   tauglich (schrumpft nicht unter min-width:0 je Saeule). Fehlende/nicht berechenbare Tage sind duenn
+   gestrichelt und leer statt einer Farbflaeche, damit kein erfundener Wert suggeriert wird. */
+.kcal-chart { display: flex; align-items: flex-end; gap: 5px; height: 52px; margin: 10px 2px 6px; }
+.kcal-chart .bar-wrap { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; }
+.kcal-chart .bar { width: 100%; max-width: 22px; min-height: 3px; border-radius: 4px 4px 2px 2px; background: var(--dash-accent-wochenkalorien); }
+.kcal-chart .bar.leer { background: transparent; border: 1px dashed var(--line); }
+.kcal-chart .bar-tag { font-size: .66rem; color: var(--muted); }
 .dash-mini-liste { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
 .dash-mini-liste li { display: flex; justify-content: space-between; gap: 10px; font-size: .86rem; color: var(--muted); }
 .btn.nie.on { color: var(--err-ink); border-color: var(--err-ink); background: var(--err-bg); }
@@ -109,14 +170,23 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .days { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .day { min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; box-shadow: var(--shadow); }
 .day.fixed { border-color: var(--accent); background: linear-gradient(0deg, var(--accent-soft), var(--card) 60%); }
-.day.heute { box-shadow: 0 0 0 2px var(--accent); }
-.day-head { display: flex; align-items: center; gap: 8px; }
-.day-head .wd { font-weight: 700; flex: 1; }
-.tag { background: var(--accent); color: var(--accent-ink); font-size: .72rem; padding: 2px 8px; border-radius: 10px; font-weight: 700; }
+.day.heute { box-shadow: 0 0 0 3px var(--accent); }
+/* HCI-Politur der Tageskachel (Auftrag 29.11.2026): Wochentag/Datum in eigener, vollbreiter Zeile mit Icon -
+   deutlich besser sichtbar als vorher (groesserer Font statt nur fett); "heute"/Fixieren in einer zweiten,
+   schmaleren Zeile darunter, damit sich nichts mehr die Breite mit dem Datum teilen muss. */
+.day-head { display: flex; flex-direction: column; gap: 8px; margin-bottom: 2px; }
+.day-head-top { display: flex; align-items: center; gap: 8px; }
+.day-head-ico { color: var(--accent-dark); flex-shrink: 0; }
+.day-head .wd { font-weight: 700; font-size: 1.15rem; min-width: 0; }
+.day-head-sub { display: flex; align-items: center; gap: 8px; }
+.day-head-fix { margin-left: auto; }
+.tag { background: var(--accent); color: var(--accent-ink); font-size: .74rem; padding: 3px 10px; border-radius: 10px; font-weight: 700; letter-spacing: .02em; }
 .dish-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 52px; text-align: left; border: 0; background: transparent; padding: 6px 0; color: var(--ink); font: inherit; cursor: pointer; }
 .dish-btn .dish-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 1.12rem; font-weight: 600; }
 .dish-btn.empty .dish-name { color: var(--accent-dark); }
 .dish-btn .avg { font-size: .82rem; color: var(--muted); }
+/* Kategorie-Icon statt Foto (dishIcon.js, Auftrag 29.11.2026): in Tageskachel, Gerichteliste und Kochbuch. */
+.dish-ico { color: var(--accent-dark); flex-shrink: 0; }
 .kcal { margin: 0 0 6px; font-size: .92rem; color: var(--muted); }
 .kcal .missing { color: var(--warn-ink); font-weight: 600; }
 /* kcal pro Portion ist immer die grosse, auffaellige Hauptzahl (aendert sich nie durch die Portionenwahl);
@@ -128,8 +198,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 /* Hauptgericht und Beilage einer Mahlzeit (F26): getrennt bedienbar, deshalb optisch klar getrennt */
 .meal-part { margin: 4px 0 10px; }
 .meal-part.beilage { padding-top: 8px; border-top: 1px dashed var(--line); }
-.meal-lbl { display: block; font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); margin-bottom: 2px; }
-.meal-part.beilage .meal-lbl { color: var(--accent-dark); }
+/* Label als kleine Pille statt reinem Fliesstext (HCI-Politur 29.11.2026): auf den ersten Blick erkennbar, was
+   Hauptgericht und was Beilage ist, nicht nur ueber Reihenfolge und Kategorie-Icon. */
+.meal-lbl { display: inline-flex; align-items: center; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); background: var(--bg); border: 1px solid var(--line); padding: 2px 9px; border-radius: 8px; margin-bottom: 4px; }
+.meal-part.beilage .meal-lbl { color: var(--accent-dark); background: var(--accent-soft); border-color: transparent; }
 .meal-part .row { margin-top: 2px; }
 /* Zubereitung (schritte) in der Tagesansicht (F26), zugeklappt wie die Rangliste-Details */
 .schritte { margin: 0 0 4px; }

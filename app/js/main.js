@@ -145,7 +145,17 @@ function banner() {
   }
 }
 
-app.subscribe(() => { chrome(); current?.update?.(); });
+// Skins (Einstellungen > Darstellung, Auftrag vom 29.11.2026): app.state.prefs.skin ist 'hell'|'dunkel'|'bunt'
+// oder fehlt ganz (noch nicht gewaehlt). Bewusst setAttribute/removeAttribute statt dataset.skin = '' - Letzteres
+// wuerde das Attribut leer, aber VORHANDEN lassen (dataset ruft immer setAttribute auf), was die Abwaertskompatibilitaet
+// bricht: app.css schaltet automatisches Hell/Dunkel nach Systemeinstellung nur ein, wenn data-skin ganz fehlt
+// (":root:not([data-skin])"). Laeuft bei jedem Zustandswechsel mit, das ist so billig wie chrome()/update() daneben.
+function wendeSkinAn() {
+  const skin = app.state.prefs.skin;
+  if (skin) document.documentElement.setAttribute('data-skin', skin);
+  else document.documentElement.removeAttribute('data-skin');
+}
+app.subscribe(() => { wendeSkinAn(); chrome(); current?.update?.(); });
 window.addEventListener('popstate', render);
 window.addEventListener('hashchange', render);
 window.addEventListener('online', () => { if (app.state.setup) app.refresh(); });
