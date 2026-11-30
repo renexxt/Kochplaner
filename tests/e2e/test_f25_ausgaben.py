@@ -107,3 +107,58 @@ def test_f24_button_auf_dem_einkaufszettel(lab, tmp_path):
     app.page.wait_for_function("location.hash === '#/einkauf'")
     rec.pruefe("F25", app.da("einkauf-eintrag") or app.da("einkauf-leer"), "Einkaufszettel ist weiterhin da, unbeeinflusst von der Ausgabe")
     rec.shot(app.page, "zurueck_zum_einkaufszettel")
+
+
+def test_f25_uebersicht_zeigt_kennzahlen(lab, tmp_path):
+    """Uebersicht-Karte (Gesamtsumme, Anzahl, Durchschnitt pro Woche, hoechste Einzelausgabe): freundlicher
+    Hinweis statt leerer/NaN-Werte ohne Eintraege, danach korrekt berechnete Kennzahlen. Siehe
+    ausgabenStatistik() in app/js/core/expenses.js fuer die Rechenregel hinter "pro Woche"."""
+    rec = lab.rec
+    m = lab.mock(_mit_ausgaben_tab(tmp_path))
+    app = lab.geraet(m, "iphone", jetzt="2026-11-20T18:00:00Z")
+    rec.schritt("Ueber die Einstellungen zu Ausgaben, noch ohne Eintraege (0 Ausgaben direkt nach dem Verbinden)")
+    app.tab("einstellungen")
+    app.t("btn-ausgaben-oeffnen").click()
+    app.page.wait_for_function("location.hash === '#/ausgaben'")
+    # wait_for_function statt einmaligem app.text(): kurz nach dem Oeffnen kann die Karte (wie die Liste
+    # darunter) kurz "Laedt ..." zeigen, bevor ausgabenLesen() zurueck ist (S.ausgabenLoading).
+    app.page.wait_for_function(
+        "() => (document.querySelector('[data-testid=\"ausgaben-uebersicht-leer\"]')||{}).innerText === 'Noch keine Ausgaben erfasst.'")
+    rec.pruefe("F25", True, "0 Ausgaben: freundlicher Hinweis statt leerer/NaN-Werte in der Uebersicht")
+    rec.pruefe("F25", not app.da("ausgaben-uebersicht-gesamt"), "ohne Eintraege wird keine (NaN-)Gesamtsumme angezeigt")
+    rec.shot(app.page, "uebersicht_leer")
+
+    rec.schritt("Drei Ausgaben ueber drei Kalenderwochen eintragen (01., 08., 15.11.)")
+    eintraege = [
+        ("2026-11-01", "70", "Woche 1"),
+        ("2026-11-08", "50", "Woche 2"),
+        ("2026-11-15", "100", "Teuerste Woche"),
+    ]
+    for i, (datum, betrag, beschreibung) in enumerate(eintraege, start=1):
+        app.t("ausgabe-datum").fill(datum)
+        app.t("ausgabe-betrag").fill(betrag)
+        app.t("ausgabe-beschreibung").fill(beschreibung)
+        app.t("btn-ausgabe-speichern").click()
+        app.page.wait_for_function(
+            "(n) => document.querySelectorAll('[data-testid=\"ausgabe-eintrag\"]').length === n", arg=i)
+
+    rec.schritt("Uebersicht-Karte zeigt die berechneten Kennzahlen")
+    rec.pruefe("F25", not app.da("ausgaben-uebersicht-leer"), "Hinweistext verschwindet, sobald Eintraege da sind")
+    gesamt = app.text("ausgaben-uebersicht-gesamt") or ""
+    anzahl = app.text("ausgaben-uebersicht-anzahl") or ""
+    pro_woche = app.text("ausgaben-uebersicht-pro-woche") or ""
+    hoechste = app.text("ausgaben-uebersicht-hoechste") or ""
+    rec.pruefe("F25", "220" in gesamt and "€" in gesamt, "Gesamtsumme 70+50+100=220: " + gesamt)
+    rec.gleich("F25", anzahl, "3", "Anzahl Eintraege")
+    # Spanne 01. bis 15.11. = 15 Tage (beide Tage eingeschlossen) -> Math.ceil(15/7) = 3 Wochen; 220 / 3 = 73,33.
+    rec.pruefe("F25", "73,33" in pro_woche and "€" in pro_woche, "Durchschnitt pro Woche 220 / 3 Wochen = 73,33: " + pro_woche)
+    rec.pruefe("F25", "100" in hoechste and "Teuerste Woche" in hoechste, "Hoechste Einzelausgabe mit Betrag UND Beschreibung: " + hoechste)
+    rec.shot(app.page, "uebersicht_mit_eintraegen")
+
+    rec.schritt("Neu laden: die Uebersicht bleibt (vom Server geladen) korrekt, kein einmaliger Lokal-Zustand")
+    app.neu_laden()
+    app.tab("einstellungen")
+    app.t("btn-ausgaben-oeffnen").click()
+    app.page.wait_for_function("location.hash === '#/ausgaben'")
+    app.page.wait_for_function("document.querySelectorAll('[data-testid=\"ausgabe-eintrag\"]').length === 3")
+    rec.gleich("F25", app.text("ausgaben-uebersicht-anzahl") or "", "3", "Anzahl nach Neuladen weiterhin 3")

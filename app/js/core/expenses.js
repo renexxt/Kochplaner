@@ -30,3 +30,38 @@ export function sortAusgaben(list) {
     .sort((p, q) => cmpStr(String(q.a.angelegt_am || q.a.datum), String(p.a.angelegt_am || p.a.datum)) || (q.i - p.i))
     .map((x) => x.a);
 }
+
+const rund2 = (n) => Math.round(n * 100) / 100; // wie summeAusgaben in core/dashboard.js: Cent-genau, keine Gleitkomma-Reste
+
+/**
+ * Kennzahlen ueber alle Ausgaben fuer die Uebersicht-Karte (F25). Rein informativ, aendert die Liste nicht.
+ *  - anzahl: Anzahl aller Eintraege.
+ *  - summe: Gesamtsumme aller Betraege, auf 2 Nachkommastellen gerundet (wie summeAusgaben).
+ *  - proWoche: Durchschnitt pro Woche = summe / Anzahl Wochen. "Anzahl Wochen" ist die Tagesspanne zwischen
+ *    dem fruehesten und dem spaetesten datum (beide Tage eingeschlossen, Zeitanteil abgeschnitten wie bei
+ *    sortAusgaben) geteilt durch 7 und aufgerundet (eine angefangene Woche zaehlt als ganze Woche), mindestens
+ *    aber 1 Woche. Ohne dieses Mindestmass wuerden z. B. zwei Ausgaben an zwei aufeinanderfolgenden Tagen durch
+ *    2/7 Wochen geteilt und dadurch einen Vielfachen des tatsaechlichen Betrags als "pro Woche" zeigen - mit
+ *    dem Mindestmass zaehlt jede angefangene Woche (und jede kuerzere Spanne) als mindestens eine volle Woche.
+ *    null bei 0 Eintraegen.
+ *  - hoechste: die Ausgabe (das ganze Objekt) mit dem hoechsten Betrag; bei Gleichstand die im Array zuerst
+ *    stehende. null bei 0 Eintraegen.
+ */
+export function ausgabenStatistik(ausgaben) {
+  const liste = ausgaben || [];
+  if (!liste.length) return { anzahl: 0, summe: 0, proWoche: null, hoechste: null };
+
+  const summe = rund2(liste.reduce((s, a) => s + Number(a.betrag || 0), 0));
+
+  const tage = liste.map((a) => String(a.datum || '').slice(0, 10)).sort(cmpStr);
+  const spanneTage = Math.round((new Date(tage[tage.length - 1]) - new Date(tage[0])) / 86400000) + 1;
+  const wochen = Math.max(1, Math.ceil(spanneTage / 7));
+  const proWoche = rund2(summe / wochen);
+
+  let hoechste = liste[0];
+  for (const a of liste) {
+    if (Number(a.betrag || 0) > Number(hoechste.betrag || 0)) hoechste = a;
+  }
+
+  return { anzahl: liste.length, summe, proWoche, hoechste };
+}
