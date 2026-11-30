@@ -7,7 +7,8 @@ import { kcalTag } from '../../core/kcal.js';
 import { ratingStats } from '../../core/ratings.js';
 import { deNum, stars } from '../../core/format.js';
 import { sortAusgaben } from '../../core/expenses.js';
-import { normalizeDashboardPrefs, moveKachel, toggleHidden, wochenKcal, summeAusgaben } from '../../core/dashboard.js';
+import { normalizeDashboardPrefs, moveKachel, reorderKachel, toggleHidden, wochenKcal, wochenKcalProTag, summeAusgaben } from '../../core/dashboard.js';
+import { dishIconName } from '../../core/dishIcon.js';
 import { openChooser } from '../chooser.js';
 import { weekGrid } from '../weekgrid.js';
 import { MIN_PORTIONEN, MAX_PORTIONEN } from '../../core/plan.js';
@@ -53,9 +54,15 @@ export function planView(app, { overlay, setupNeeded, go }) {
   const dashPrefs = () => normalizeDashboardPrefs(S.prefs.dashboard);
   const setDashPrefs = (p) => app.setPrefs({ dashboard: normalizeDashboardPrefs(p) });
 
-  // Baut eine Kachel mit den drei Anpassen-Knoepfen (hoch, runter, ein-/ausblenden). Die Knoepfe bleiben immer
-  // im DOM (nur per "hidden" ein-/ausgeblendet), damit renderDashboard() nichts an- und abbauen muss.
-  function kachel(id, titel, ...body) {
+  // Baut eine Kachel mit Icon (neben dem Titel, Dashboard-Redesign vom 29.11.2026), eigener Akzentfarbe
+  // (CSS-Klasse dash-kachel--ID, siehe app.css: nur im Skin "bunt" unterschiedlich) und den Anpassen-Knoepfen
+  // (Drag-Griff, hoch, runter, ein-/ausblenden). Die Knoepfe bleiben immer im DOM (nur per "hidden" ein-/
+  // ausgeblendet), damit renderDashboard() nichts an- und abbauen muss. Der Drag-Griff ist zusaetzlich zu
+  // hoch/runter da (Nutzerentscheidung "beides"), nicht als Ersatz: natives HTML5 Drag-and-Drop (dragstart auf
+  // dem Griff, dragover/drop auf der ganzen Kachel) - setDashPrefs() uebernimmt reorderKachel() aus
+  // dashboard.js. "el" wird unten erst zugewiesen, die Drag-Handler greifen aber erst beim tatsaechlichen
+  // Ziehen zu (Closure), also lange nachdem el feststeht.
+  function kachel(id, titel, iconName, ...body) {
     const upBtn = h('button', {
       class: 'icon-btn', 'data-testid': `dash-${id}-hoch`, 'aria-label': `${titel} nach oben verschieben`,
       onclick: () => setDashPrefs({ order: moveKachel(dashPrefs().order, id, -1), hidden: dashPrefs().hidden }),
@@ -68,22 +75,42 @@ export function planView(app, { overlay, setupNeeded, go }) {
       class: 'icon-btn', 'data-testid': `dash-${id}-sichtbar`,
       onclick: () => setDashPrefs({ order: dashPrefs().order, hidden: toggleHidden(dashPrefs().hidden, id) }),
     });
-    const ctl = h('div', { class: 'dash-ctl row', 'data-testid': `dash-${id}-ctl` }, upBtn, downBtn, eyeBtn);
-    const el = h('section', { class: 'card dash-kachel', 'data-testid': `dash-${id}` }, h('h3', {}, titel), ...body, ctl);
-    return { id, titel, el, upBtn, downBtn, eyeBtn, ctl };
+    const gripBtn = h('button', {
+      class: 'icon-btn drag-handle', 'data-testid': `dash-${id}-griff`, 'aria-label': `${titel} verschieben (ziehen zum Umsortieren)`,
+      ondragstart: (e) => { e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed = 'move'; el.classList.add('dragging'); },
+      ondragend: () => el.classList.remove('dragging'),
+    }, icon('grip', 18));
+    gripBtn.draggable = false;
+    const ctl = h('div', { class: 'dash-ctl row', 'data-testid': `dash-${id}-ctl` }, gripBtn, upBtn, downBtn, eyeBtn);
+    const el = h('section', {
+      class: `card dash-kachel dash-kachel--${id}`, 'data-testid': `dash-${id}`,
+      ondragover: (e) => { if (editing) e.preventDefault(); },
+      ondrop: (e) => {
+        e.preventDefault();
+        if (!editing) return;
+        const vonId = e.dataTransfer.getData('text/plain');
+        if (!vonId || vonId === id) return;
+        setDashPrefs({ order: reorderKachel(dashPrefs().order, vonId, id), hidden: dashPrefs().hidden });
+      },
+    }, h('h3', {}, icon(iconName, 20), titel), ...body, ctl);
+    return { id, titel, el, upBtn, downBtn, eyeBtn, gripBtn, ctl };
   }
 
-  const wgKachel = kachel('wochenraster', 'Woche auf einen Blick', grid.el);
+  const wgKachel = kachel('wochenraster', 'Woche auf einen Blick', 'calendar', grid.el);
   wgKachel.el.classList.add('week-grid-card');
 
   const wkSummeEl = h('p', { class: 'dash-big', 'data-testid': 'dash-wochenkalorien-summe' });
+  // Balkendiagramm (7 Saeulen Mo-So, Auftrag vom 29.11.2026): role=img mit textuellem aria-label, da die
+  // Balkenhoehen selbst fuer Screenreader nicht lesbar sind (siehe renderDashboard). Ergaenzt die grosse
+  // Durchschnittszahl und die Hinweiszeile, ersetzt beide nicht.
+  const wkChartEl = h('div', { class: 'kcal-chart', 'data-testid': 'dash-wochenkalorien-chart', role: 'img' });
   const wkHintEl = h('p', { class: 'hint', 'data-testid': 'dash-wochenkalorien-hinweis' });
-  const wkKachel = kachel('wochenkalorien', 'Kalorien diese Woche', wkSummeEl, wkHintEl);
+  const wkKachel = kachel('wochenkalorien', 'Kalorien diese Woche', 'flame', wkSummeEl, wkChartEl, wkHintEl);
 
   const ausSummeEl = h('p', { class: 'dash-big', 'data-testid': 'dash-ausgaben-summe' });
   const ausListeEl = h('ul', { class: 'dash-mini-liste', 'data-testid': 'dash-ausgaben-liste' });
   const ausLinkBtn = h('button', { class: 'btn quiet small', 'data-testid': 'dash-ausgaben-link', onclick: () => go('#/ausgaben') }, 'Alle Ausgaben', icon('chevron', 16));
-  const ausKachel = kachel('ausgaben', 'Ausgaben', ausSummeEl, h('p', { class: 'hint' }, 'diese Woche ausgegeben'), ausListeEl, ausLinkBtn);
+  const ausKachel = kachel('ausgaben', 'Ausgaben', 'coin', ausSummeEl, h('p', { class: 'hint' }, 'diese Woche ausgegeben'), ausListeEl, ausLinkBtn);
 
   const KACHELN = { wochenraster: wgKachel, wochenkalorien: wkKachel, ausgaben: ausKachel };
 
@@ -110,6 +137,24 @@ export function planView(app, { overlay, setupNeeded, go }) {
       wkHintEl.textContent = 'Noch keine Kalorienangaben für diese Woche.';
     }
 
+    // Balkendiagramm (7 Saeulen Mo-So): Balkenhoehe relativ zum Tages-Maximum der Woche; ein Tag ohne jede
+    // kcal-Zahl (kein Gericht ODER Gericht ohne zuordenbare kcal) wird als duenner, gestrichelter leerer Balken
+    // dargestellt statt als Farbflaeche (CSS: .bar.leer), damit kein erfundener Wert suggeriert wird.
+    const tageKcal = wochenKcalProTag(S.norm, S.slots);
+    const maxKcal = Math.max(0, ...tageKcal.map((t) => (t.hatGericht && t.kcal !== null ? t.kcal : 0)));
+    const tageLabels = weekDays(S.startIso);
+    clear(wkChartEl);
+    const chartBeschreibung = [];
+    tageKcal.forEach((t, i) => {
+      const leer = !t.hatGericht || t.kcal === null;
+      const hoehe = !leer && maxKcal > 0 ? Math.max(6, Math.round((t.kcal / maxKcal) * 100)) : 20;
+      chartBeschreibung.push(`${tageLabels[i].kurz} ${leer ? 'keine Angabe' : `${t.ca ? 'ca. ' : ''}${deNum(t.kcal)} kcal`}`);
+      wkChartEl.append(h('div', { class: 'bar-wrap' },
+        h('div', { class: 'bar' + (leer ? ' leer' : ''), style: `height:${hoehe}%` }),
+        h('span', { class: 'bar-tag' }, tageLabels[i].kurz)));
+    });
+    wkChartEl.setAttribute('aria-label', `Kalorien pro Tag diese Woche, als Balkendiagramm: ${chartBeschreibung.join(', ')}`);
+
     const bisIso = addDays(S.startIso, 6);
     ausSummeEl.textContent = `${deNum(summeAusgaben(S.ausgaben, S.startIso, bisIso), 2)} €`;
     clear(ausListeEl);
@@ -125,6 +170,7 @@ export function planView(app, { overlay, setupNeeded, go }) {
       if (versteckt && !editing) return; // ausser im Anpassen-Modus verschwindet eine versteckte Kachel ganz
       k.el.classList.toggle('versteckt', versteckt);
       k.ctl.hidden = !editing;
+      k.gripBtn.draggable = editing;
       k.upBtn.disabled = pos === 0;
       k.downBtn.disabled = pos === dp.order.length - 1;
       clear(k.eyeBtn);
@@ -195,7 +241,10 @@ export function planView(app, { overlay, setupNeeded, go }) {
         class: 'dish-btn' + (g ? '' : ' empty'), 'data-testid': `${testid}-name`, 'data-tour': i === 0 && !beilage ? 'tag' : null,
         'aria-label': g ? `${beilage ? 'Beilage' : 'Hauptgericht'} ändern: ${g.name}` : (beilage ? 'Beilage wählen' : 'Gericht wählen'),
         onclick: () => openChooser(app, i, overlay, { typ: beilage ? 'beilage' : 'hauptgericht' }),
-      }, h('span', { class: 'dish-name' }, g ? g.name : (beilage ? 'Beilage hinzufügen' : 'Gericht wählen')),
+      },
+      // Kategorie-Icon statt Foto (dishIcon.js, Urheberrecht im oeffentlichen Repo), nur bei gewaehltem Gericht.
+      g ? icon(dishIconName(g), 20, 'dish-ico') : null,
+      h('span', { class: 'dish-name' }, g ? g.name : (beilage ? 'Beilage hinzufügen' : 'Gericht wählen')),
       g && st ? h('span', { class: 'avg', 'data-testid': `${testid}-schnitt` }, `Ø ${deNum(st.durchschnitt, 1)} (${st.anzahl})`) : null, icon('chevron', 18)),
       // kcal pro Portion ist immer die grosse, auffaellige Zahl und aendert sich nie durch die Portionenwahl
       // (sie steht schon vorher nicht von portionen ab, siehe kcal.js); kcal gesamt bleibt als kleinere
@@ -239,13 +288,20 @@ export function planView(app, { overlay, setupNeeded, go }) {
     const firstRate = !!g && slot.datum <= app.today() && !state.rateShown;
     if (firstRate) state.rateShown = true;
     return h('li', { class: 'day' + (slot.fixiert ? ' fixed' : '') + (heute ? ' heute' : ''), 'data-testid': `day-${i}`, 'data-datum': slot.datum, tabindex: '-1' },
+      // HCI-Politur der Tageskachel (Auftrag vom 29.11.2026): Wochentag/Datum steht jetzt in einer eigenen,
+      // vollbreiten Zeile mit Kalender-Icon (groesser, deutlich besser sichtbar als vorher) statt sich die
+      // Zeile mit "heute"-Chip und Fixieren-Knopf zu teilen; die zweite Zeile bleibt fuer "heute" und Fixieren.
+      // data-testid und Text von day-X-datum/day-X-fix sind unveraendert (bestehende Tests lesen nur die).
       h('div', { class: 'day-head' },
-        h('span', { class: 'wd', 'data-testid': `day-${i}-datum` }, `${wd.wochentag}, ${formatDE(slot.datum)}`),
-        heute ? h('span', { class: 'tag' }, 'heute') : null,
-        h('button', {
-          class: 'chip' + (slot.fixiert ? ' on' : ''), 'aria-pressed': slot.fixiert ? 'true' : 'false', 'aria-label': slot.fixiert ? 'Fixierung lösen' : 'Tag fixieren',
-          'data-testid': `day-${i}-fix`, 'data-tour': i === 0 ? 'fix' : null, disabled: !g, onclick: () => app.fixToggle(i),
-        }, icon(slot.fixiert ? 'lock' : 'unlock', 18), slot.fixiert ? 'Fixiert' : 'Fixieren')),
+        h('div', { class: 'day-head-top' },
+          icon('calendar', 20, 'day-head-ico'),
+          h('span', { class: 'wd', 'data-testid': `day-${i}-datum` }, `${wd.wochentag}, ${formatDE(slot.datum)}`)),
+        h('div', { class: 'day-head-sub' },
+          heute ? h('span', { class: 'tag' }, 'heute') : null,
+          h('button', {
+            class: 'chip day-head-fix' + (slot.fixiert ? ' on' : ''), 'aria-pressed': slot.fixiert ? 'true' : 'false', 'aria-label': slot.fixiert ? 'Fixierung lösen' : 'Tag fixieren',
+            'data-testid': `day-${i}-fix`, 'data-tour': i === 0 ? 'fix' : null, disabled: !g, onclick: () => app.fixToggle(i),
+          }, icon(slot.fixiert ? 'lock' : 'unlock', 18), slot.fixiert ? 'Fixiert' : 'Fixieren'))),
       mealPart(i, slot, g, kt && kt.haupt, state.stats, { beilage: false }),
       mealPart(i, slot, bg, kt && kt.beilage, state.stats, { beilage: true }),
       kt && kt.zusammen ? h('p', { class: 'kcal zusammen', 'data-testid': `day-${i}-kcal-zusammen` }, kt.zusammen.text) : null,

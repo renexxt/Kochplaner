@@ -80,6 +80,26 @@ export function settingsView(app, { go, startTour }) {
     h('h2', {}, 'Dieses Gerät'),
     field('Dein Name (für Bewertungen)', h('input', { type: 'text', value: S.prefs.name, placeholder: 'z. B. Anna', maxlength: 40, 'data-testid': 'einst-name', onchange: (e) => app.setPrefs({ name: e.target.value.trim() }) }), 'Optional. So können zwei Personen dasselbe Gericht am selben Tag getrennt bewerten.'),
     field('Link zum Google Sheet (optional)', h('input', { type: 'url', value: S.prefs.sheetLink, placeholder: 'https://docs.google.com/spreadsheets/…', 'data-testid': 'einst-sheetlink', onchange: (e) => app.setPrefs({ sheetLink: e.target.value.trim() }) }), 'Wird nur in die Chat-Vorlage unter „Neues Gericht“ eingesetzt und bleibt auf diesem Gerät.'));
+
+  // Darstellung (3 Skins, Auftrag vom 29.11.2026): Hell/Dunkel erzwingen die bisherigen Farbwerte unabhaengig
+  // von der Systemeinstellung, Bunt ist ein neues, kraeftiges Farbschema (siehe app.css [data-skin]). Liegt in
+  // app.state.prefs.skin wie name/sheetLink oben - selbes setPrefs/storage.js, kein neuer Speicherschluessel,
+  // kein Eintrag = noch nicht gewaehlt (main.js laesst es dann automatisch bei Hell/Dunkel nach Systemeinstellung).
+  // Die Anwendung selbst (document.documentElement.dataset.skin) passiert zentral in main.js.
+  const SKINS = [['hell', 'Hell'], ['dunkel', 'Dunkel'], ['bunt', 'Bunt']];
+  const darstellungCard = h('section', { class: 'card', 'data-testid': 'darstellung' });
+  function renderDarstellung() {
+    clear(darstellungCard);
+    const aktiv = S.prefs.skin || '';
+    darstellungCard.append(
+      h('h2', {}, 'Darstellung'),
+      h('p', { class: 'hint' }, 'Farbschema für dieses Gerät. Ohne Auswahl richtet sich die App wie bisher automatisch nach der Systemeinstellung (Hell/Dunkel).'),
+      h('div', { class: 'skin-choices', role: 'group', 'aria-label': 'Farbschema' },
+        ...SKINS.map(([k, label]) => h('button', {
+          class: 'btn' + (aktiv === k ? ' primary' : ''), 'aria-pressed': aktiv === k ? 'true' : 'false',
+          'data-testid': `einst-skin-${k}`, onclick: () => { app.setPrefs({ skin: k }); renderDarstellung(); },
+        }, label))));
+  }
   // Ausgaben (F25): eigenstaendiger Einstiegspunkt, jederzeit nutzbar, unabhaengig vom aktuellen Einkaufszettel.
   const expensesCard = h('section', { class: 'card' },
     h('h2', {}, 'Ausgaben'),
@@ -93,8 +113,8 @@ export function settingsView(app, { go, startTour }) {
       h('button', { class: 'btn', onclick: () => go('#/hilfe') }, 'Hilfe öffnen')),
     h('p', { class: 'hint', 'data-testid': 'version' }, `Kochplaner Version ${APP_VERSION}`));
 
-  root.append(verb, planCard, expensesCard, deviceCard, aboutCard);
-  renderConn(); renderPlan();
+  root.append(verb, planCard, expensesCard, deviceCard, darstellungCard, aboutCard);
+  renderConn(); renderPlan(); renderDarstellung();
   let sig = `${!!S.setup}|${S.syncedAt}|${S.norm.gerichte.length}`;
   return { el: root, update: () => { const n = `${!!S.setup}|${S.syncedAt}|${S.norm.gerichte.length}`; if (n !== sig && !connecting) { sig = n; renderConn(); renderPlan(); } } };
 }

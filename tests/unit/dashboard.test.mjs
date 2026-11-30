@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  DASHBOARD_KACHELN, normalizeDashboardPrefs, moveKachel, toggleHidden, wochenKcal, summeAusgaben,
+  DASHBOARD_KACHELN, normalizeDashboardPrefs, moveKachel, reorderKachel, toggleHidden, wochenKcal, wochenKcalProTag, summeAusgaben,
 } from '../../app/js/core/dashboard.js';
 
 // ---- normalizeDashboardPrefs: tolerant gegen fehlende/unbekannte Eintraege (z. B. nach einem Update, das eine
@@ -47,6 +47,20 @@ test('Dashboard: toggleHidden schaltet eine Kachel sichtbar/versteckt um', () =>
   assert.deepEqual(toggleHidden([], 'ausgaben'), ['ausgaben']);
   assert.deepEqual(toggleHidden(['ausgaben'], 'ausgaben'), []);
   assert.deepEqual(toggleHidden(['wochenkalorien'], 'ausgaben'), ['wochenkalorien', 'ausgaben']);
+});
+
+// ---- reorderKachel: Drag-and-Drop an eine beliebige Position (ergaenzt moveKachel, ersetzt es nicht) ----------
+test('Dashboard reorderKachel: die gezogene Kachel landet genau an der Stelle der Ablage-Kachel, der Rest rutscht zusammen', () => {
+  const o = ['wochenraster', 'wochenkalorien', 'ausgaben'];
+  assert.deepEqual(reorderKachel(o, 'ausgaben', 'wochenraster'), ['ausgaben', 'wochenraster', 'wochenkalorien'], 'von hinten nach vorne');
+  assert.deepEqual(reorderKachel(o, 'wochenraster', 'ausgaben'), ['wochenkalorien', 'wochenraster', 'ausgaben'], 'von vorne nach hinten');
+  assert.deepEqual(reorderKachel(o, 'wochenkalorien', 'wochenraster'), ['wochenkalorien', 'wochenraster', 'ausgaben'], 'Nachbar-Tausch ergibt dasselbe wie moveKachel(-1)');
+});
+test('Dashboard reorderKachel: vonId === nachId oder eine unbekannte Id aendert nichts', () => {
+  const o = ['wochenraster', 'wochenkalorien', 'ausgaben'];
+  assert.deepEqual(reorderKachel(o, 'ausgaben', 'ausgaben'), o, 'auf sich selbst gezogen');
+  assert.deepEqual(reorderKachel(o, 'erfunden', 'ausgaben'), o, 'unbekannte gezogene Kachel');
+  assert.deepEqual(reorderKachel(o, 'ausgaben', 'erfunden'), o, 'unbekanntes Ablageziel');
 });
 
 // ---- wochenKcal: Summe der kcal pro Portion ueber die 7 Plan-Tage ----------------------------------------------
@@ -102,6 +116,54 @@ test('Dashboard wochenKcal: Durchschnitt rundet (nicht glatt teilbare Summe)', (
   assert.equal(r.summe, 301);
   assert.equal(r.tage, 3);
   assert.equal(r.durchschnitt, Math.round((301 / 3) * 1e4) / 1e4, 'auf 4 Nachkommastellen gerundet wie die Summe (rund4)');
+});
+
+// ---- wochenKcalProTag: Rohdaten pro Tag, Grundlage von wochenKcal (oben) und dem Balkendiagramm der Dashboard-
+// Kachel (plan.js renderDashboard) ------------------------------------------------------------------------------
+test('Dashboard wochenKcalProTag: ein Tag ganz ohne Gericht hat hatGericht=false, kcal und ca bleiben ohne Bedeutung', () => {
+  const norm = { gerichte: [], lebensmittel: [], richtgewichte: [] };
+  assert.deepEqual(wochenKcalProTag(norm, [{ gericht_id: null, beilage_id: null }]), [{ hatGericht: false, kcal: null, ca: false }]);
+  assert.deepEqual(wochenKcalProTag(norm, []), [], 'keine Slots -> leeres Array');
+});
+test('Dashboard wochenKcalProTag: ein Eintrag je Slot in derselben Reihenfolge, mit Haupt+Beilage-Summe, "fehlt" als kcal:null und ca je Tag', () => {
+  const norm = {
+    gerichte: [
+      gericht('G1', 400), // Tag 0: nur Hauptgericht, manuell
+      gericht('G2', null, 2, [zutat('Reis', 200, 'g')]), // Tag 1 Hauptgericht: berechnet (130)
+      gericht('G3', null, 1, [zutat('Unbekannt', 50, 'g')]), // Tag 2: kein Treffer -> kcal null
+      gericht('G4', 50, 1), // Tag 1 + Tag 4: Beilage, manuell
+      gericht('G5', null, 2, [zutat('Mehl', 100, 'g'), zutat('Geheimzutat', 10, 'Stück')]), // Tag 5: ca. (eine Zutat nicht zuordenbar)
+    ],
+    lebensmittel: [{ name: 'Reis', kcal_je_100g: 130 }, { name: 'Mehl', kcal_je_100g: 360 }],
+    richtgewichte: [],
+  };
+  const slots = [
+    { gericht_id: 'G1', beilage_id: null }, // 400
+    { gericht_id: 'G2', beilage_id: 'G4' }, // 130 + 50 = 180
+    { gericht_id: 'G3', beilage_id: null }, // kcal null, trotzdem hatGericht
+    { gericht_id: null, beilage_id: null }, // ganz leer
+    { gericht_id: null, beilage_id: 'G4' }, // nur Beilage: 50
+    { gericht_id: 'G5', beilage_id: null }, // 180, ca.
+  ];
+  const r = wochenKcalProTag(norm, slots);
+  assert.equal(r.length, 6, 'ein Eintrag je Slot, auch der ganz leere Tag');
+  assert.deepEqual(r[0], { hatGericht: true, kcal: 400, ca: false });
+  assert.deepEqual(r[1], { hatGericht: true, kcal: 180, ca: false });
+  assert.deepEqual(r[2], { hatGericht: true, kcal: null, ca: false }, 'Gericht ohne jede kcal-Zahl: kcal null (kein eigenes "fehlt"-Feld wie bei wochenKcal)');
+  assert.deepEqual(r[3], { hatGericht: false, kcal: null, ca: false });
+  assert.deepEqual(r[4], { hatGericht: true, kcal: 50, ca: false }, 'nur eine Beilage reicht fuer hatGericht/kcal');
+  assert.deepEqual(r[5], { hatGericht: true, kcal: 180, ca: true });
+});
+test('Dashboard wochenKcalProTag/wochenKcal: konsistent zueinander (wochenKcal baut auf wochenKcalProTag auf, keine doppelte Logik)', () => {
+  const norm = { gerichte: [gericht('G1', 400), gericht('G2', 200)], lebensmittel: [], richtgewichte: [] };
+  const slots = [{ gericht_id: 'G1', beilage_id: null }, { gericht_id: null, beilage_id: null }, { gericht_id: 'G2', beilage_id: null }];
+  const proTag = wochenKcalProTag(norm, slots);
+  const tageMitGericht = proTag.filter((t) => t.hatGericht);
+  const mitZahl = tageMitGericht.filter((t) => t.kcal !== null);
+  const wk = wochenKcal(norm, slots);
+  assert.equal(wk.tage, mitZahl.length);
+  assert.equal(wk.fehlt, tageMitGericht.length - mitZahl.length);
+  assert.equal(wk.summe, mitZahl.reduce((s, t) => s + t.kcal, 0));
 });
 
 // ---- summeAusgaben: Summe im Zeitraum (beide Grenzen einschliesslich) ------------------------------------------

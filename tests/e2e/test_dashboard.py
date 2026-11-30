@@ -57,6 +57,75 @@ def test_dashboard_reihenfolge_und_sichtbarkeit_bleiben_nach_neuladen_erhalten(l
     rec.shot(app.page, "dashboard_nach_reload")
 
 
+def test_dashboard_wochenkalorien_kachel_zeigt_balkendiagramm_zusaetzlich_zur_zahl(lab):
+    """Balkendiagramm (7 Saeulen Mo-So, Dashboard-Redesign 29.11.2026) ergaenzt die grosse Durchschnittszahl und
+    die kleine Hinweiszeile, ersetzt keine der beiden."""
+    rec = lab.rec
+    m, app = anna(lab)
+
+    rec.schritt("Start auf einen Montag setzen (2026-11-16), damit die Tagesbeschriftung eindeutig Mo-So ist")
+    app.start_setzen("2026-11-16")
+    rec.schritt("Woche wuerfeln, damit es ueberhaupt Kalorienangaben gibt")
+    app.wuerfeln()
+    app.page.wait_for_function("document.querySelector('[data-testid=\"dash-wochenkalorien-summe\"]')?.innerText.includes('kcal')")
+
+    rec.pruefe("DASH", app.da("dash-wochenkalorien-summe"), "die grosse Durchschnittszahl ist weiterhin da")
+    rec.pruefe("DASH", app.da("dash-wochenkalorien-hinweis"), "die kleine Hinweiszeile ist weiterhin da")
+    balken = app.page.locator('[data-testid="dash-wochenkalorien-chart"] .bar-wrap').count()
+    rec.gleich("DASH", balken, 7, "das Balkendiagramm hat genau 7 Saeulen")
+    tage = app.page.locator('[data-testid="dash-wochenkalorien-chart"] .bar-tag').all_inner_texts()
+    rec.gleich("DASH", tage, ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"], "Tagesbeschriftung Mo-So unter den Saeulen")
+    label = app.t("dash-wochenkalorien-chart").get_attribute("aria-label") or ""
+    rec.pruefe("DASH", len(label) > 10, f"aria-label beschreibt die Werte textlich fuer Screenreader: {label[:80]}")
+    rec.shot(app.page, "dashboard_wochenkalorien_chart")
+
+
+def _drag_and_drop(griff, ziel):
+    """Natives HTML5 Drag-and-Drop auslösen: playwright locator.drag_to() simuliert nur Maus-Events
+    (mousedown/mousemove/mouseup) - das reicht fuer den Chrome-Rechner (channel="chrome") nicht aus, um
+    dragstart/dragover/drop auszuloesen, geprueft per Diagnoseskript (weder drag_to() noch eine manuelle
+    20-Schritt-Mausbewegung hat ein einziges drag*-Event ausgeloest, auch headless-Chrome-bedingt - ein bekanntes
+    Playwright/Chromium-Verhalten). Stattdessen feuert dispatch_event() mit einem echten DataTransfer die
+    tatsaechlichen DOM-Events direkt (so, wie es Playwright fuer genau diesen Fall selbst empfiehlt) - das
+    prueft exakt denselben Code (ondragstart/ondragover/ondrop in plan.js), nur ohne auf die Browser-interne
+    Erkennung einer Mausgeste als "Drag" angewiesen zu sein.
+    """
+    data_transfer = griff.page.evaluate_handle("() => new DataTransfer()")
+    griff.dispatch_event("dragstart", {"dataTransfer": data_transfer})
+    ziel.dispatch_event("dragover", {"dataTransfer": data_transfer})
+    ziel.dispatch_event("drop", {"dataTransfer": data_transfer})
+    griff.dispatch_event("dragend", {"dataTransfer": data_transfer})
+
+
+def test_dashboard_kacheln_per_drag_and_drop_umsortieren(lab):
+    """Dashboard-Redesign (Auftrag 29.11.2026): Drag-Griff zusaetzlich zu den Auf/Ab-Knoepfen, nicht als Ersatz -
+    beide Wege muessen die Reihenfolge aendern und ueber ein Neuladen hinweg gespeichert bleiben."""
+    rec = lab.rec
+    m, app = anna(lab)
+
+    rec.schritt("Anpassen-Modus an: Drag-Griffe werden sichtbar (zusaetzlich zu hoch/runter/Auge)")
+    app.t("btn-dashboard-anpassen").click()
+    rec.pruefe("DASH", app.t("dash-ausgaben-griff").is_visible(), "Drag-Griff der Ausgaben-Kachel ist im Anpassen-Modus sichtbar")
+    rec.pruefe("DASH", app.t("dash-ausgaben-hoch").is_visible(), "die Auf/Ab-Knoepfe bleiben zusaetzlich sichtbar")
+    rec.shot(app.page, "dashboard_drag_griff_sichtbar")
+
+    rec.schritt("Ausgaben-Kachel per Drag-and-Drop auf die Wochenraster-Kachel ziehen")
+    _drag_and_drop(app.t("dash-ausgaben-griff"), app.t("dash-wochenraster"))
+    rec.gleich("DASH", kachel_ids(app), ["dash-ausgaben", "dash-wochenraster", "dash-wochenkalorien"],
+               "Ausgaben landet vor Wochenraster (reorderKachel: an die Stelle des Ablageziels)")
+
+    rec.schritt("Die bestehenden Auf/Ab-Knoepfe funktionieren unveraendert weiter (Nutzerentscheidung: beides)")
+    app.t("dash-wochenkalorien-hoch").click()
+    rec.gleich("DASH", kachel_ids(app), ["dash-ausgaben", "dash-wochenkalorien", "dash-wochenraster"],
+               "weiterhin per Knopf verschiebbar, auch nach dem Drag-and-Drop")
+
+    rec.schritt("Neu laden: die Reihenfolge (Drag-and-Drop + Knopf) bleibt erhalten, wie bei den Knoepfen allein")
+    app.neu_laden()
+    rec.gleich("DASH", kachel_ids(app), ["dash-ausgaben", "dash-wochenkalorien", "dash-wochenraster"],
+               "Reihenfolge bleibt ueber das Neuladen hinweg erhalten")
+    rec.shot(app.page, "dashboard_nach_drag_and_drop")
+
+
 def test_dashboard_ausgaben_kachel_zeigt_summe_der_angezeigten_woche_und_eine_vorschau(lab):
     rec = lab.rec
     m, app = anna(lab)  # Anna: Start Mi 18.11.2026, angezeigte Woche bis Di 24.11.2026

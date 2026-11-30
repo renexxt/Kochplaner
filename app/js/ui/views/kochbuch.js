@@ -9,6 +9,7 @@ import { h, icon, clear } from '../dom.js';
 import { deNum } from '../../core/format.js';
 import { skaliereZutaten, kcalEinzeln } from '../../core/kochbuch.js';
 import { MIN_PORTIONEN, MAX_PORTIONEN, clampPortionen } from '../../core/plan.js';
+import { dishIconName } from '../../core/dishIcon.js';
 
 export function kochbuchView(app, { id, go }) {
   const S = app.state;
@@ -65,7 +66,9 @@ export function kochbuchView(app, { id, go }) {
     // h('div', ...) statt zwei einzelner Kinder: root.append() ist die native DOM-Methode und filtert anders als
     // der projekteigene h()-Helfer kein "null" heraus (wuerde sonst als Text "null" erscheinen, wenn keine Tags da sind).
     h('div', {},
-      h('h2', { class: 'form-title', 'data-testid': 'kochbuch-name' }, gericht.name),
+      // Kategorie-Icon statt Foto (dishIcon.js, Urheberrecht im oeffentlichen Repo, Auftrag vom 29.11.2026):
+      // als Geschwister-Element, nicht im h2 verschachtelt, damit kochbuch-name weiterhin exakt gericht.name ist.
+      h('div', { class: 'row' }, icon(dishIconName(gericht), 26, 'dish-ico'), h('h2', { class: 'form-title', 'data-testid': 'kochbuch-name' }, gericht.name)),
       gericht.tags.length ? h('p', { class: 'hint', 'data-testid': 'kochbuch-tags' }, gericht.tags.join(', ')) : null),
     h('section', { class: 'card' },
       h('div', { class: 'row between' },

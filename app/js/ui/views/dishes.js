@@ -5,6 +5,7 @@ import { nameKey, collate, cmpStr } from '../../core/parse.js';
 import { ratingStats } from '../../core/ratings.js';
 import { deNum } from '../../core/format.js';
 import { kcalAnzeige } from '../../core/kcal.js';
+import { dishIconName } from '../../core/dishIcon.js';
 
 const FILTER = [['alle', 'Alle'], ['favoriten', 'Favoriten'], ['desserts', 'Desserts'], ['ideen', 'Ideen'], ['archiviert', 'Archiviert']];
 
@@ -50,6 +51,8 @@ export function dishesView(app, { setupNeeded, go }) {
       const st = stats.get(g.id);
       listEl.append(h('li', { class: 'dish-card' + (g.aktiv ? '' : ' archived'), 'data-testid': 'gericht', 'data-id': g.id },
         h('button', { class: 'dish-open', 'data-testid': `gericht-${g.id}-oeffnen`, onclick: () => go('#/gericht/' + g.id), 'aria-label': `${g.name} bearbeiten` },
+          // Kategorie-Icon statt Foto (dishIcon.js, Urheberrecht im oeffentlichen Repo, Auftrag vom 29.11.2026).
+          icon(dishIconName(g), 22, 'dish-ico'),
           h('span', { class: 'dish-text' },
             h('span', { class: 'dish-title' }, g.name, g.status === 'idee' ? h('span', { class: 'badge idee' }, 'Idee') : null, g.nie_wieder ? h('span', { class: 'badge nie' }, 'nie wieder') : null, !g.aktiv ? h('span', { class: 'badge arch' }, 'archiviert') : null),
             h('span', { class: 'dish-meta' }, [kcalAnzeige(g, S.norm.lebensmittel, S.norm.richtgewichte).text, g.tags.length ? g.tags.join(', ') : null, st ? `Ø ${deNum(st.durchschnitt, 1)} (${st.anzahl})` : null].filter(Boolean).join(' · '))),
