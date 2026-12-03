@@ -24,6 +24,7 @@ export const HEADERS = {
   Lebensmittel: ['name', 'kcal_je_100g'],
   Richtgewichte: ['name', 'einheit', 'gramm'],
   Ausgaben: ['datum', 'betrag', 'beschreibung', 'angelegt_am'],
+  Ignorieren: ['name'],
 };
 
 // ---- Zeit in Europe/Berlin ------------------------------------------------------------------------------

@@ -258,8 +258,22 @@ def normalize(raw):
             continue
         richtgewichte.append({"name": name, "einheit": einheit, "gramm": _num(gramm)})
 
+    ignorierte_zutaten = []
+    ign_seen = set()
+    for r in raw.get("Ignorieren", []):
+        r = _lower_keys(r)
+        name = " ".join(str(r.get("name", "")).split())
+        if not name:
+            continue
+        key = name.lower()
+        if key in ign_seen:
+            continue
+        ign_seen.add(key)
+        ignorierte_zutaten.append(name)
+
     return {"einstellungen": settings, "gerichte": gerichte, "plan": sorted(plan, key=lambda x: (x["datum"], x["gericht_id"])),
-            "bewertungen": list(bew.values()), "lebensmittel": lebensmittel, "richtgewichte": richtgewichte}
+            "bewertungen": list(bew.values()), "lebensmittel": lebensmittel, "richtgewichte": richtgewichte,
+            "ignorierteZutaten": ignorierte_zutaten}
 
 
 def to_json(obj):

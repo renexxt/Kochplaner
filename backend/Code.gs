@@ -26,7 +26,12 @@ var KP = {
     // Ausgaben (F25): eigenstaendig, nicht an einen bestimmten Einkaufszettel oder Plan gebunden. setup() legt den Tab
     // ueber denselben generischen Lauf wie die anderen an. lesen_() liest ihn bewusst NICHT mit (KP.LESEN_TABS),
     // dafuer gibt es die eigenen Aktionen ausgabe_speichern/ausgaben_lesen.
-    Ausgaben: ['datum', 'betrag', 'beschreibung', 'angelegt_am']
+    Ausgaben: ['datum', 'betrag', 'beschreibung', 'angelegt_am'],
+    // Dauerhaft vom Einkaufszettel ignorierte Zutaten (D82), z. B. Salz: ein Icon im Einkaufszettel traegt den
+    // Namen hier ein, shoppingList() (Client) laesst jede Zutat mit passendem Namen seitdem immer weg, egal was
+    // bei der einzelnen Zutaten-Zeile unter "einkaufen" steht. Upsert-nach-Name wie bei Einstellungen; "nicht mehr
+    // ignorieren" leert die Zeile (kein Loeschen, siehe mergeRow_-Konvention).
+    Ignorieren: ['name']
   },
   // Spalten, die setup() bei einem bestehenden (aelteren) Tab automatisch ergaenzt, ohne vorhandene Daten anzufassen.
   // Nur fuer neue, optionale Spalten mit sicherem Standardwert bei leerer Zelle (siehe DECISIONS.md).
@@ -40,7 +45,7 @@ var KP = {
 // und die Spaltenpruefung aller Tabs gilt), damit "lesen" weiterhin genau diese fuenf liefert. Als eigene Zeile
 // nach KP definiert (nicht als Eintrag in KP.TABS), damit tools/make_vorlage.py die Tab-Liste weiterhin sauber
 // allein aus "TABS: { ... }" lesen kann.
-KP.LESEN_TABS = ['Gerichte', 'Zutaten', 'Plan', 'Bewertungen', 'Einstellungen', 'Lebensmittel', 'Richtgewichte'];
+KP.LESEN_TABS = ['Gerichte', 'Zutaten', 'Plan', 'Bewertungen', 'Einstellungen', 'Lebensmittel', 'Richtgewichte', 'Ignorieren'];
 
 /* ------------------------------------------------------------------ Einstiegspunkte */
 
@@ -82,6 +87,7 @@ function dispatch_(aktion, req) {
     case 'einstellung_speichern': return locked_(function () { return einstellungSpeichern_(req); });
     case 'ausgabe_speichern': return locked_(function () { return ausgabeSpeichern_(req); });
     case 'ausgaben_lesen': return ausgabenLesen_();
+    case 'zutat_ignorieren_speichern': return locked_(function () { return zutatIgnorierenSpeichern_(req); });
     default: throw err_('AKTION_UNBEKANNT', 'Unbekannte Aktion: ' + aktion);
   }
 }
@@ -381,6 +387,30 @@ function einstellungSpeichern_(req) {
   var rec = { schluessel: key, wert: val };
   if (row) t.sheet.getRange(row, 1, 1, t.ncols).setValues([mergeRow_(t, row, rec)]);
   else appendRows_(t, [mergeRow_(t, null, rec)]);
+  return { ok: true };
+}
+
+// Gross-/Kleinschreibung und doppelte Leerzeichen spielen keine Rolle, Umlaute/ß schon (wie app/js/core/parse.js
+// nameKey) - "Salz" und "salz " treffen also dieselbe Zeile, "Salz" und "Meersalz" nicht.
+function zutatSchluessel_(s) {
+  return String(s).trim().replace(/\s+/g, ' ').toLowerCase().replace(/ß/g, 'ss');
+}
+
+function zutatIgnorierenSpeichern_(req) {
+  var name = textIn_(req.name, 200, 'name').trim().replace(/\s+/g, ' ');
+  if (!name) bad_('name', 'name darf nicht leer sein.');
+  var ignoriert = !!req.ignoriert;
+  var key = zutatSchluessel_(name);
+  var t = openTable_(openSheet_(), 'Ignorieren', true);
+  var row = null;
+  t.records.forEach(function (r, k) { if (zutatSchluessel_(r.name) === key) row = t.rowNums[k]; });
+  if (ignoriert) {
+    var rec = { name: name };
+    if (row) t.sheet.getRange(row, 1, 1, t.ncols).setValues([mergeRow_(t, row, rec)]);
+    else appendRows_(t, [mergeRow_(t, null, rec)]);
+  } else if (row) {
+    t.sheet.getRange(row, 1, 1, t.ncols).setValues([new Array(t.ncols).fill('')]);
+  }
   return { ok: true };
 }
 

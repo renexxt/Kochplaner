@@ -197,6 +197,16 @@ describe('Zustand: Beilage (F26)', () => {
     const rows = b.api.calls.at(-1)[1];
     assert.ok(rows.every((r) => BEILAGEN.includes(r.beilage_id)), 'beilage_id steht in den gespeicherten Zeilen');
   });
+  it('D81: shuffleAllBeilage tut ohne jedes Beilage-Gericht im Sheet still nichts (kein Fehler-Toast, kein Verbrauch des Zufalls-Zaehlers) - "keine Beilage" ist ein gueltiger Zustand (D53/D73)', async () => {
+    const b = await connected(); // Standard-Testdatei kochplaner_test hat keine typ=beilage-Gerichte
+    b.app.shuffleAll();
+    const vorher = { haupt: b.app.state.slots.map((s) => s.gericht_id), zaehler: b.app.state.shuffleCount };
+    assert.equal(b.app.shuffleAllBeilage(), true, 'gilt als Erfolg, nicht als Fehler');
+    assert.equal(b.app.state.toast, null, 'kein Fehler-Toast, obwohl der Beilage-Pool leer ist');
+    assert.equal(b.app.state.shuffleCount, vorher.zaehler, 'kein wirkungsloser Aufruf verschiebt die Zufallsreihenfolge nachfolgender Wuerfel-Vorgaenge');
+    assert.deepEqual(b.app.state.slots.map((s) => s.gericht_id), vorher.haupt, 'Hauptgerichte unveraendert');
+    assert.ok(b.app.state.slots.every((s) => !s.beilage_id), 'keine Beilage gesetzt');
+  });
   it('rerollBeilage aendert nur die Beilage des einen Tages; fixierter Tag wird abgelehnt (mit Toast)', async () => {
     const b = await connected({ api: fakeApi(withBeilagen()) });
     b.app.shuffleAll(); b.app.shuffleAllBeilage();

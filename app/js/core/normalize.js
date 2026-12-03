@@ -114,7 +114,21 @@ export function normalize(raw) {
     richtgewichte.push({ name, einheit, gramm: numOut(gramm) });
   }
 
-  return { einstellungen: settings, gerichte, plan, bewertungen: [...bew.values()], lebensmittel, richtgewichte };
+  // Dauerhaft vom Einkaufszettel ignorierte Zutaten (F28/D82): nur Namen, Dubletten (gleicher nameKey) faellt
+  // beim Speichern bereits serverseitig weg (Upsert), hier trotzdem defensiv gefiltert.
+  const ignorierteZutaten = [];
+  const ignSeen = new Set();
+  for (const r0 of raw.Ignorieren || []) {
+    const r = lowerKeys(r0);
+    const name = collapse(r.name);
+    if (!name) continue;
+    const key = name.toLowerCase();
+    if (ignSeen.has(key)) continue;
+    ignSeen.add(key);
+    ignorierteZutaten.push(name);
+  }
+
+  return { einstellungen: settings, gerichte, plan, bewertungen: [...bew.values()], lebensmittel, richtgewichte, ignorierteZutaten };
 }
 
 // entfernt interne Felder (Unterstrich) fuer JSON-Vergleiche

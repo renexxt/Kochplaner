@@ -125,6 +125,19 @@ def test_f26_beilagen_wuerfeln_fuellt_alle_tage_nur_aus_dem_beilage_pool(lab):
     rec.pruefe("F26", all(r["gericht_id"] not in BEILAGEN for r in plan), "kein Hauptgericht ist zufaellig eine Beilage")
 
 
+def test_f26_diaet_wuerfeln_waehlt_auch_beilage_aus_dem_diaet_pool(lab):
+    """D81: die drei Haupt-Wuerfel-Knoepfe (Diaet/Alle/Lecker) wuerfeln seit D81 automatisch die Beilage im selben
+    Modus mit (ohne eigenen Knopf dafuer). Von G041-G044 traegt nur G044 (Blattsalat) das Tag 'diät' - "Diät
+    würfeln" muss die Beilage deshalb an jedem Tag deterministisch auf G044 setzen."""
+    rec = lab.rec
+    m, app = geraet(lab)
+    app.t("btn-shuffle-diaet").click()
+    app.gespeichert()
+    plan = m.tab("Plan")
+    rec.pruefe("F26", len(plan) == 7, "7 Tage gespeichert")
+    rec.pruefe("F26", all(r.get("beilage_id") == "G044" for r in plan), "Diät würfeln setzt ueberall die einzige diät-Beilage (G044), ohne dass extra 'Beilagen würfeln' geklickt wurde: " + ", ".join(sorted({r.get("beilage_id") for r in plan})))
+
+
 def test_f27_wochenraster_tag_antippen_springt_zur_tageskachel(lab):
     rec = lab.rec
     m, app = geraet(lab)

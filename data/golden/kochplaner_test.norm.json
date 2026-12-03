@@ -3411,5 +3411,6 @@
   }
  ],
  "lebensmittel": [],
- "richtgewichte": []
+ "richtgewichte": [],
+ "ignorierteZutaten": []
 }

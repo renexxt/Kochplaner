@@ -38,9 +38,9 @@ for (const kind of KINDS) {
       assert.match(r.zeit, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/);
     });
 
-    it('lesen liefert alle 7 Tabs, identisch mit den Rohdaten der Testdatei (Datum als Text, leer = "", "1,5" bleibt Text)', async () => {
+    it('lesen liefert alle 8 Tabs, identisch mit den Rohdaten der Testdatei (Datum als Text, leer = "", "1,5" bleibt Text)', async () => {
       const r = await api.lesen();
-      assert.deepEqual(Object.keys(r.daten), ['Gerichte', 'Zutaten', 'Plan', 'Bewertungen', 'Einstellungen', 'Lebensmittel', 'Richtgewichte']);
+      assert.deepEqual(Object.keys(r.daten), ['Gerichte', 'Zutaten', 'Plan', 'Bewertungen', 'Einstellungen', 'Lebensmittel', 'Richtgewichte', 'Ignorieren']);
       // golden('...raw.json') enthaelt alle Tabs der xlsx-Datei (auch "Ausgaben"), lesen() bewusst nur die obigen 7 (KP.LESEN_TABS).
       const { Ausgaben, ...rohRest } = golden('kochplaner_test.raw.json');
       assert.deepEqual(r.daten, rohRest);
@@ -457,6 +457,29 @@ for (const kind of KINDS) {
       assert.deepEqual((await api.lesen()).daten.Einstellungen, e);
     });
 
+    it('zutat_ignorieren_speichern: neue Zutat anlegen, Upsert bei gleichem Namen (Gross-/Kleinschreibung und Leerzeichen egal), "nicht mehr ignorieren" leert statt loescht', async () => {
+      assert.deepEqual(await api.zutatIgnorierenSpeichern('Salz', true), { ok: true });
+      assert.deepEqual((await api.lesen()).daten.Ignorieren, [{ name: 'Salz' }]);
+      // Gleicher Name, andere Schreibweise/Leerzeichen -> dieselbe Zeile (Upsert), keine zweite Zeile
+      await api.zutatIgnorierenSpeichern('  salz  ', true);
+      assert.deepEqual((await api.lesen()).daten.Ignorieren, [{ name: 'salz' }]);
+      await api.zutatIgnorierenSpeichern('Pfeffer', true);
+      assert.equal((await api.lesen()).daten.Ignorieren.length, 2);
+      // "nicht mehr ignorieren": Zeile wird geleert (uebersprungen beim Lesen), nicht geloescht (keine Zeilenverschiebung)
+      await api.zutatIgnorierenSpeichern('salz', false);
+      assert.deepEqual((await api.lesen()).daten.Ignorieren, [{ name: 'Pfeffer' }]);
+      // Eine Zutat, die nie ignoriert war, wieder "freigeben": keine Wirkung, kein Fehler
+      assert.deepEqual(await api.zutatIgnorierenSpeichern('Nie ignoriert', false), { ok: true });
+      assert.deepEqual((await api.lesen()).daten.Ignorieren, [{ name: 'Pfeffer' }]);
+    });
+
+    it('zutat_ignorieren_speichern: Eingabefehler, nichts wird geschrieben', async () => {
+      await rejects(api.zutatIgnorierenSpeichern('', true), 'EINGABE_UNGUELTIG', 'name');
+      await rejects(api.zutatIgnorierenSpeichern('   ', true), 'EINGABE_UNGUELTIG', 'name');
+      await rejects(api.zutatIgnorierenSpeichern('x'.repeat(201), true), 'EINGABE_UNGUELTIG', 'name');
+      assert.deepEqual((await api.lesen()).daten.Ignorieren, []);
+    });
+
     it('Sheet belegt: Schreiben meldet BESCHAEFTIGT, Lesen geht weiter', async () => {
       await be.inject({ modus: 'beschaeftigt', anzahl: null });
       const c = be.client();
@@ -613,7 +636,7 @@ describe('setup() in Code.gs', () => {
     // Ausgaben (F25) ist Teil von KP.TABS, damit setup() den Tab mit Kopfzeile anlegt; die allgemeine Aktion
     // "lesen" liefert ihn trotzdem nicht mit (siehe Test weiter unten, KP.LESEN_TABS).
     assert.deepEqual(sim.book.getSheets().map((s) => s.getName()),
-      ['Gerichte', 'Zutaten', 'Plan', 'Bewertungen', 'Einstellungen', 'Lebensmittel', 'Richtgewichte', 'Ausgaben']);
+      ['Gerichte', 'Zutaten', 'Plan', 'Bewertungen', 'Einstellungen', 'Lebensmittel', 'Richtgewichte', 'Ausgaben', 'Ignorieren']);
     assert.match(log1, /Leeres Standard-Tab entfernt: Tabelle1/);
     assert.equal(sim.book.getSpreadsheetTimeZone(), 'Europe/Berlin', 'Zeitzone des Sheets = Zeitzone der Schnittstelle');
     assert.match(log1, /Zeitzone des Sheets auf Europe\/Berlin gestellt/);

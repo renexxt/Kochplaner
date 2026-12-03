@@ -51,6 +51,8 @@ const PATHS = {
   down: '<path d="M12 5v14M19 12l-7 7-7-7"/>',
   eye: '<path d="M2 12S5.5 5 12 5s10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
   'eye-off': '<path d="M3 3l18 18M10.6 5.1A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a15.6 15.6 0 0 1-3 3.9M6.5 6.7C4 8.5 2 12 2 12s3.5 7 10 7c1.4 0 2.6-.2 3.7-.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+  // Einkaufszettel (F28): Zutat dauerhaft ignorieren ("verboten"-Kreis)
+  ban: '<circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/>',
   flame: '<path d="M12 3C8 8 6 11 6 14C6 18 9 21 12 21C15 21 18 18 18 14C18 11 16 8 12 3Z"/><path d="M12 10c-1 2-1.6 3.3-1.6 4.6"/>',
   coin: '<circle cx="12" cy="12" r="8"/><path d="M14.5 9a4 4 0 1 0 0 6"/><path d="M8.5 10.5h4M8.5 13.5h4"/>',
   grip: '<circle cx="9" cy="6" r="1.3" fill="currentColor"/><circle cx="9" cy="12" r="1.3" fill="currentColor"/><circle cx="9" cy="18" r="1.3" fill="currentColor"/><circle cx="15" cy="6" r="1.3" fill="currentColor"/><circle cx="15" cy="12" r="1.3" fill="currentColor"/><circle cx="15" cy="18" r="1.3" fill="currentColor"/>',

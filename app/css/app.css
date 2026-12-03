@@ -233,6 +233,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .shop-item .box { width: 28px; height: 28px; border: 2px solid var(--accent); border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex: none; color: var(--accent-ink); }
 .shop-item.done .box { background: var(--accent); }
 .shop-item.done .txt { text-decoration: line-through; color: var(--muted); }
+.shop-row { display: flex; align-items: center; }
+.shop-row .shop-item { flex: 1; min-width: 0; }
+.shop-row .shop-ignore { flex: none; margin-right: 6px; color: var(--muted); }
+.shop-row .shop-ignore:active { color: var(--err-ink); background: var(--err-bg); }
 
 /* Gerichte */
 .dish-list { list-style: none; padding: 0; margin: 6px 0; display: grid; gap: 10px; }
