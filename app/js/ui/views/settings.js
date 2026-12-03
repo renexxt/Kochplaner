@@ -100,6 +100,27 @@ export function settingsView(app, { go, startTour }) {
           'data-testid': `einst-skin-${k}`, onclick: () => { app.setPrefs({ skin: k }); renderDarstellung(); },
         }, label))));
   }
+  // Ignorierte Zutaten (F28): Gegenstueck zum "ignorieren"-Icon im Einkaufszettel - von hier aus rueckgaengig
+  // machbar ("wieder einkaufen"), sonst gaebe es keinen Weg zurueck, sobald eine Zutat nicht mehr auf dem Zettel
+  // auftaucht. Eigenes data-testid je Eintrag (Name, nicht Index) fuer einen stabilen Test-Zugriff.
+  const ignoriertCard = h('section', { class: 'card', 'data-testid': 'ignorierte-zutaten' });
+  function renderIgnoriert() {
+    clear(ignoriertCard);
+    const liste = S.norm.ignorierteZutaten || [];
+    ignoriertCard.append(
+      h('h2', {}, 'Ignorierte Zutaten'),
+      h('p', { class: 'hint' }, 'Diese Zutaten lässt der Einkaufszettel immer weg, unabhängig vom Gericht (Icon im Einkaufszettel).'));
+    if (!liste.length) { ignoriertCard.append(h('p', { class: 'hint', 'data-testid': 'ignoriert-leer' }, 'Noch keine.')); return; }
+    const list = h('ul', { class: 'rank-list' });
+    for (const name of liste) {
+      list.append(h('li', {}, h('span', { class: 'nm' }, name),
+        h('button', {
+          class: 'btn small', 'data-testid': `ignoriert-entfernen-${name}`,
+          onclick: async () => { const ok = await app.setZutatIgnoriert(name, false); if (ok) renderIgnoriert(); },
+        }, 'Wieder einkaufen')));
+    }
+    ignoriertCard.append(list);
+  }
   // Ausgaben (F25): eigenstaendiger Einstiegspunkt, jederzeit nutzbar, unabhaengig vom aktuellen Einkaufszettel.
   const expensesCard = h('section', { class: 'card' },
     h('h2', {}, 'Ausgaben'),
@@ -113,8 +134,14 @@ export function settingsView(app, { go, startTour }) {
       h('button', { class: 'btn', onclick: () => go('#/hilfe') }, 'Hilfe öffnen')),
     h('p', { class: 'hint', 'data-testid': 'version' }, `Kochplaner Version ${APP_VERSION}`));
 
-  root.append(verb, planCard, expensesCard, deviceCard, darstellungCard, aboutCard);
-  renderConn(); renderPlan(); renderDarstellung();
-  let sig = `${!!S.setup}|${S.syncedAt}|${S.norm.gerichte.length}`;
-  return { el: root, update: () => { const n = `${!!S.setup}|${S.syncedAt}|${S.norm.gerichte.length}`; if (n !== sig && !connecting) { sig = n; renderConn(); renderPlan(); } } };
+  root.append(verb, planCard, expensesCard, ignoriertCard, deviceCard, darstellungCard, aboutCard);
+  renderConn(); renderPlan(); renderDarstellung(); renderIgnoriert();
+  let sig = `${!!S.setup}|${S.syncedAt}|${S.norm.gerichte.length}|${(S.norm.ignorierteZutaten || []).join(',')}`;
+  return {
+    el: root,
+    update: () => {
+      const n = `${!!S.setup}|${S.syncedAt}|${S.norm.gerichte.length}|${(S.norm.ignorierteZutaten || []).join(',')}`;
+      if (n !== sig && !connecting) { sig = n; renderConn(); renderPlan(); renderIgnoriert(); }
+    },
+  };
 }

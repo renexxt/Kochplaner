@@ -109,3 +109,12 @@ test('Lebensmittel und Richtgewichte: Zahlen tolerant, Einheiten wie bei Zutaten
   assert.deepEqual(n.lebensmittel, [{ name: 'Reis', kcal_je_100g: 130.5 }]);
   assert.deepEqual(n.richtgewichte, [{ name: 'Ei', einheit: 'Stück', gramm: 55 }]);
 });
+
+test('Ignorieren (F28): Namen werden getrimmt/kollabiert, leere Zeilen fallen weg, Dubletten (gleicher nameKey) bleiben nur einmal', () => {
+  const n = normalize({ Ignorieren: [{ name: ' Salz  fein ' }, { name: '' }, { name: 'SALZ FEIN' }, { name: 'Pfeffer' }] });
+  assert.deepEqual(n.ignorierteZutaten, ['Salz fein', 'Pfeffer']);
+});
+
+test('Ignorieren: ohne Tab-Daten eine leere Liste (kein Absturz)', () => {
+  assert.deepEqual(normalize({}).ignorierteZutaten, []);
+});

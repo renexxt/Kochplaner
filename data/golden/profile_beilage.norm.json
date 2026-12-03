@@ -3640,5 +3640,6 @@
    "einheit": "Stück",
    "gramm": 25
   }
- ]
+ ],
+ "ignorierteZutaten": []
 }

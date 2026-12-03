@@ -20,13 +20,14 @@ Beide Seiten sind unabhängig geschrieben, `tests/contract/` prüft sie mit dens
 | aktion | Parameter | Antwort |
 |---|---|---|
 | `ping` | – | `{version, zeit}` |
-| `lesen` | – | `{version, stand, daten: {Gerichte, Zutaten, Plan, Bewertungen, Einstellungen, Lebensmittel, Richtgewichte}}`, je Tab eine Liste von Zeilen als Objekte (Spaltenname → Wert) |
+| `lesen` | – | `{version, stand, daten: {Gerichte, Zutaten, Plan, Bewertungen, Einstellungen, Lebensmittel, Richtgewichte, Ignorieren}}`, je Tab eine Liste von Zeilen als Objekte (Spaltenname → Wert) |
 | `plan_speichern` | `zeilen: [{datum, gericht_id, portionen, fixiert, beilage_id?, woche_start?, geaendert_am?}]` (1 bis 62) | `{geschrieben, geloescht}` |
 | `bewertung_speichern` | `gericht_id, datum, sterne (1–5), notiz?, von?` | `{ueberschrieben}` |
 | `gericht_speichern` | `gericht: {id?, name, basis_portionen?, kcal_pro_portion?, tags?, favorit?, nie_wieder?, aktiv?, reicht_fuer_tage?, schritte?, quelle?, status?, typ?}`, `zutaten?: [{name, menge, einheit, einkaufen}]`, `anfrage_id?` (1–64 Zeichen aus Buchstaben, Ziffern, `_`, `-`) | `{id, neu, warnungen: [{code:"NAME_EXISTIERT", id}], wiederholt?}` |
 | `einstellung_speichern` | `schluessel` (`standard_portionen` 1–20, `wiederholungssperre_tage` 1–60), `wert` | `{}` |
 | `ausgabe_speichern` | `datum`, `betrag` (Zahl, Dezimalkomma möglich, größer 0 bis 100000), `beschreibung` (Freitext, höchstens 200 Zeichen) | `{}` |
 | `ausgaben_lesen` | – | `{ausgaben: [{datum, betrag, beschreibung, angelegt_am}]}` |
+| `zutat_ignorieren_speichern` | `name` (Freitext, höchstens 200 Zeichen), `ignoriert` (true/false) | `{}` |
 
 Für `Lebensmittel` (Spalten `name`, `kcal_je_100g`) und `Richtgewichte` (Spalten `name`, `einheit`, `gramm`, z. B. „Ei“, „Stück“, 55) gibt es keine eigene
 Schreib-Aktion. Beide Tabs werden nur über `lesen` gelesen; Zeilen pflegt man direkt im Sheet. `setup()` legt beide Tabs mit Kopfzeile an, wenn sie fehlen

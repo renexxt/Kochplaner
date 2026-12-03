@@ -9,6 +9,10 @@ export function scaleFactor(portionen, basis) {
 // tage: [{gericht_id, portionen, beilage_id?}] -> { items:[{key,name,einheit,menge,menge_exakt,anzeige}], zeilen:[...] }
 export function shoppingList(norm, tage) {
   const gerichte = new Map(norm.gerichte.map((g) => [g.id, g]));
+  // Dauerhaft ignorierte Zutaten (F28/D82): wirkt zusaetzlich zum `einkaufen`-Feld der einzelnen Zutaten-Zeile,
+  // unabhaengig davon, aus welchem Gericht die Zutat stammt. nameKey wie bei der Gruppierung unten, damit
+  // "Salz"/"salz " dieselbe Ignorier-Eintragung treffen.
+  const ignoriert = new Set((norm.ignorierteZutaten || []).map(nameKey));
   const groups = new Map();
   const amountless = new Map();
   let order = 0;
@@ -19,6 +23,7 @@ export function shoppingList(norm, tage) {
     for (const z of d.zutaten) {
       if (!z.einkaufen) continue;
       const key = nameKey(z.name);
+      if (ignoriert.has(key)) continue;
       const disp = displayName(z.name);
       order += 1;
       if (z._menge === null) {

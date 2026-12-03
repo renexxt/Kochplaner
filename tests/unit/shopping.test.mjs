@@ -126,6 +126,21 @@ test('Beilage: ohne beilage_id (null, leer oder weggelassen) aendert sich nichts
   assert.deepEqual(shoppingList(norm, [{ gericht_id: 'G001', portionen: 2, beilage_id: '' }]), ohne);
 });
 
+test('F28 ignorierteZutaten: eine global ignorierte Zutat fehlt auf dem Zettel, egal was bei der einzelnen Zeile unter "einkaufen" steht; andere Zutaten bleiben unveraendert', () => {
+  const basis = loadNorm('kochplaner_test');
+  const normalZettel = shoppingList(basis, [{ gericht_id: 'G001', portionen: 2 }]).zeilen;
+  assert.ok(normalZettel.includes('250 g Spaghetti'), 'Vorbedingung: Spaghetti steht normalerweise drauf');
+  const ohneSpaghetti = shoppingList({ ...basis, ignorierteZutaten: ['spaghetti'] }, [{ gericht_id: 'G001', portionen: 2 }]).zeilen;
+  assert.ok(!ohneSpaghetti.includes('250 g Spaghetti'), 'ignorierte Zutat fehlt komplett, nicht nur mit 0 Menge');
+  assert.ok(ohneSpaghetti.includes('300 g Hackfleisch gemischt'), 'andere Zutaten des Gerichts bleiben unveraendert');
+});
+
+test('F28 ignorierteZutaten: Gross-/Kleinschreibung und Leerzeichen spielen beim Abgleich keine Rolle (nameKey)', () => {
+  const basis = loadNorm('kochplaner_test');
+  const z = shoppingList({ ...basis, ignorierteZutaten: ['  SPAGHETTI  '] }, [{ gericht_id: 'G001', portionen: 2 }]).zeilen;
+  assert.ok(!z.some((l) => l.includes('Spaghetti')));
+});
+
 test('Leere Plaene und Gerichte ohne Zutaten brechen nichts', () => {
   const norm = loadNorm('edge_noingredients');
   assert.deepEqual(shoppingList(norm, []).zeilen, []);

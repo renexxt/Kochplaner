@@ -78,5 +78,7 @@ export function createClient({ url, token, fetchImpl, timeoutMs = 20000, retries
     // Ausgaben (F25): eigenstaendig, nicht an einen bestimmten Einkaufszettel oder Plan gebunden.
     ausgabeSpeichern: (ausgabe) => call('ausgabe_speichern', ausgabe),
     ausgabenLesen: () => call('ausgaben_lesen'),
+    // Dauerhaft vom Einkaufszettel ignorierte Zutaten (F28), z. B. Salz.
+    zutatIgnorierenSpeichern: (name, ignoriert) => call('zutat_ignorieren_speichern', { name, ignoriert }),
   };
 }

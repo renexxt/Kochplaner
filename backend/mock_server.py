@@ -46,13 +46,15 @@ TABS = {
     # Ausgaben (F25): eigenstaendig, nicht an einen bestimmten Einkaufszettel oder Plan gebunden. Die allgemeine
     # Aktion "lesen" liefert diesen Tab bewusst nicht mit (siehe LESEN_TABS), dafuer gibt es ausgabe_speichern/ausgaben_lesen.
     "Ausgaben": ["datum", "betrag", "beschreibung", "angelegt_am"],
+    # Dauerhaft vom Einkaufszettel ignorierte Zutaten (D82), siehe Code.gs fuer die Begruendung.
+    "Ignorieren": ["name"],
 }
 # Optionale Spalten, die ein bestehender (aelterer) Tab automatisch bekommt, ohne vorhandene Zeilen anzufassen
 # (dasselbe Prinzip wie setup() in Code.gs: nur die Kopfzeile waechst, leere Zelle = sicherer Standardwert).
 ERGAENZBAR = {"Gerichte": ["typ"], "Plan": ["beilage_id"]}
 # Tabs der allgemeinen Aktion "lesen" (Code.gs: KP.LESEN_TABS). Getrennt von TABS, das zusaetzlich fuer
 # die Spaltenpruefung aller Tabs gilt (auch Ausgaben).
-LESEN_TABS = ["Gerichte", "Zutaten", "Plan", "Bewertungen", "Einstellungen", "Lebensmittel", "Richtgewichte"]
+LESEN_TABS = ["Gerichte", "Zutaten", "Plan", "Bewertungen", "Einstellungen", "Lebensmittel", "Richtgewichte", "Ignorieren"]
 SETTINGS = {"standard_portionen": (1, 20), "wiederholungssperre_tage": (1, 60)}
 DATE_COLS = {"woche_start", "datum", "angelegt_am", "geaendert_am"}
 
@@ -139,6 +141,11 @@ def menge_in(v, feld):
     if n is None or not (0 <= n <= 100000):
         bad(feld, f"{feld} muss leer oder eine Zahl von 0 bis 100000 sein.")
     return int(n) if n.is_integer() else n
+
+
+def zutat_schluessel(s):
+    """Wie app/js/core/parse.js nameKey: Gross-/Kleinschreibung und doppelte Leerzeichen egal, Umlaute/ß nicht."""
+    return re.sub(r"\s+", " ", str(s).strip()).lower().replace("ß", "ss")
 
 
 def text_in(v, mx, feld):
@@ -282,7 +289,8 @@ class Store:
         if aktion == "ausgaben_lesen":
             return self.ausgaben()
         fn = {"plan_speichern": self.plan, "bewertung_speichern": self.bewertung, "gericht_speichern": self.gericht,
-              "einstellung_speichern": self.einstellung, "ausgabe_speichern": self.ausgabe}.get(aktion)
+              "einstellung_speichern": self.einstellung, "ausgabe_speichern": self.ausgabe,
+              "zutat_ignorieren_speichern": self.ignorieren}.get(aktion)
         if not fn:
             raise ApiError("AKTION_UNBEKANNT", f"Unbekannte Aktion: {aktion}")
         res = fn(req)
@@ -479,6 +487,29 @@ class Store:
             t.write_row(row, rec)
         else:
             t.append([rec])
+        return {"ok": True}
+
+    def ignorieren(self, req):
+        """Dauerhaft vom Einkaufszettel ignorierte Zutaten (F28/D82): Upsert nach normalisiertem Namen wie bei
+        Einstellungen; "nicht mehr ignorieren" leert die Zeile statt sie zu loeschen (wie ueberall sonst)."""
+        name = re.sub(r"\s+", " ", text_in(req.get("name"), 200, "name").strip())
+        if not name:
+            bad("name", "name darf nicht leer sein.")
+        ignoriert = bool(req.get("ignoriert"))
+        key = zutat_schluessel(name)
+        t = Table(self.wb, "Ignorieren", True)
+        row = None
+        for rec, n in zip(t.records, t.rownums):
+            if zutat_schluessel(rec.get("name", "")) == key:
+                row = n
+        if ignoriert:
+            rec = {"name": name}
+            if row:
+                t.write_row(row, rec)
+            else:
+                t.append([rec])
+        elif row:
+            t.write_row(row, {"name": ""})
         return {"ok": True}
 
     def ausgabe(self, req):

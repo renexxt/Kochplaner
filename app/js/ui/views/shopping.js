@@ -82,10 +82,21 @@ export function shoppingView(app, { setupNeeded, go }) {
     summary.textContent = `${items.length} ${items.length === 1 ? 'Eintrag' : 'Einträge'} · ${done} abgehakt · ${formatDE(days[0].datum)} bis ${formatDE(days[6].datum)}`;
     for (const it of items) {
       const on = !!S.checked[it.id];
-      listEl.append(h('li', {}, h('button', {
-        class: 'shop-item' + (on ? ' done' : ''), role: 'checkbox', 'aria-checked': on ? 'true' : 'false', 'data-testid': 'einkauf-eintrag', 'data-key': it.key,
-        onclick: () => app.toggleCheck(it.id),
-      }, h('span', { class: 'box' }, on ? icon('check', 18) : null), h('span', { class: 'txt' }, it.anzeige))));
+      listEl.append(h('li', { class: 'row shop-row' },
+        h('button', {
+          class: 'shop-item' + (on ? ' done' : ''), role: 'checkbox', 'aria-checked': on ? 'true' : 'false', 'data-testid': 'einkauf-eintrag', 'data-key': it.key,
+          onclick: () => app.toggleCheck(it.id),
+        }, h('span', { class: 'box' }, on ? icon('check', 18) : null), h('span', { class: 'txt' }, it.anzeige)),
+        // F28: dauerhaft ignorieren, z. B. Salz - lernt mit der Zeit, was gar nicht erst auf den Zettel soll.
+        // Wirkt sofort (naechster Zettel-Aufbau laesst die Zutat weg), kein "sind Sie sicher"-Dialog: im
+        // Gegensatz zu Loeschen in Gerichte/Zutaten ist das jederzeit ueber die Einstellungen rueckgaengig.
+        h('button', {
+          class: 'icon-btn shop-ignore', 'data-testid': 'einkauf-ignorieren', 'aria-label': `${it.name} künftig nicht mehr auf den Einkaufszettel setzen`,
+          onclick: async () => {
+            const ok = await app.setZutatIgnoriert(it.name, true);
+            if (ok) app.toast(`„${it.name}“ wird künftig nicht mehr vorgeschlagen. Rückgängig in den Einstellungen.`, 'ok');
+          },
+        }, icon('ban', 18))));
     }
   }
   render();

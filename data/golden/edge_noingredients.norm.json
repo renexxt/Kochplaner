@@ -342,5 +342,6 @@
  "plan": [],
  "bewertungen": [],
  "lebensmittel": [],
- "richtgewichte": []
+ "richtgewichte": [],
+ "ignorierteZutaten": []
 }

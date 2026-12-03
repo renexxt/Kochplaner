@@ -35,6 +35,7 @@ H_EINST = ["schluessel", "wert"]
 H_LEBENSMITTEL = ["name", "kcal_je_100g"]
 H_RICHTGEWICHTE = ["name", "einheit", "gramm"]
 H_AUSGABEN = ["datum", "betrag", "beschreibung", "angelegt_am"]
+H_IGNORIEREN = ["name"]
 
 # ---------------------------------------------------------------------------
 # Gerichte. Zutatenzeilen: name;menge;einheit[;einkaufen]
@@ -581,6 +582,8 @@ def build(path, dishes, bew, plan, settings, aktiv_override=None, lebensmittel=N
     rg.append(H_RICHTGEWICHTE)
     aus = wb.create_sheet("Ausgaben")
     aus.append(H_AUSGABEN)
+    ign = wb.create_sheet("Ignorieren")
+    ign.append(H_IGNORIEREN)
     rowc = 0
     for idx, d in enumerate(dishes):
         aktiv = d["aktiv"] if aktiv_override is None else aktiv_override(d)

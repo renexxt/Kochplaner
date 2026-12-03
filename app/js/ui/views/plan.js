@@ -37,12 +37,17 @@ export function planView(app, { overlay, setupNeeded, go }) {
     onchange: (e) => { if (!app.setStart(e.target.value)) e.target.value = S.startIso; },
   });
   const rangeEl = h('p', { class: 'range', 'data-testid': 'plan-bereich' });
-  const shuffleDiaetBtn = h('button', { class: 'btn primary', 'data-testid': 'btn-shuffle-diaet', onclick: () => app.shuffleAll('diaet') }, icon('dice', 20), h('span', {}, 'Diät würfeln'));
-  const shuffleAlleBtn = h('button', { class: 'btn primary', 'data-testid': 'btn-shuffle-alle', 'data-tour': 'shuffle', onclick: () => app.shuffleAll('alle') }, icon('dice', 20), h('span', {}, 'Alle würfeln'));
-  const shuffleLeckerBtn = h('button', { class: 'btn primary', 'data-testid': 'btn-shuffle-lecker', onclick: () => app.shuffleAll('lecker') }, icon('dice', 20), h('span', {}, 'Lecker würfeln'));
-  // Beilage (F26): eigene, deutlich kleinere Zeile statt eines vierten Feldes in shuffle-row (die drei Knoepfe dort
-  // teilen sich die Breite schon knapp auf iPhone) und bewusst nur ein Modus (kein Diaet/Alle/Lecker fuer Beilagen).
-  const shuffleBeilageBtn = h('button', { class: 'btn quiet', 'data-testid': 'btn-shuffle-beilage', onclick: () => app.shuffleAllBeilage() }, icon('dice', 18), h('span', {}, 'Beilagen würfeln'));
+  // Die drei Haupt-Wuerfel-Knoepfe wuerfeln seit D81 automatisch die Beilage im selben Modus mit (die Datenschicht
+  // proposeBeilage kennt diaet/alle/lecker genau wie proposePlan, siehe shuffle.js - vorher nur beim separaten
+  // "Beilagen wuerfeln"-Knopf genutzt, und dort immer ungefiltert "alle"). Kein zusaetzlicher Knopf noetig.
+  const shuffleMitBeilage = (modus) => { app.shuffleAll(modus); app.shuffleAllBeilage(modus); };
+  const shuffleDiaetBtn = h('button', { class: 'btn primary', 'data-testid': 'btn-shuffle-diaet', onclick: () => shuffleMitBeilage('diaet') }, icon('dice', 20), h('span', {}, 'Diät würfeln'));
+  const shuffleAlleBtn = h('button', { class: 'btn primary', 'data-testid': 'btn-shuffle-alle', 'data-tour': 'shuffle', onclick: () => shuffleMitBeilage('alle') }, icon('dice', 20), h('span', {}, 'Alle würfeln'));
+  const shuffleLeckerBtn = h('button', { class: 'btn primary', 'data-testid': 'btn-shuffle-lecker', onclick: () => shuffleMitBeilage('lecker') }, icon('dice', 20), h('span', {}, 'Lecker würfeln'));
+  // Eigener Knopf bleibt zusaetzlich bestehen: nur die Beilage neu wuerfeln, ohne das Hauptgericht anzufassen
+  // (ungefiltert "alle", wie bisher - ein eigener Diaet/Lecker-Modus hier waere doppelt, da die drei Knoepfe oben
+  // das jetzt automatisch mit der passenden Beilage erledigen).
+  const shuffleBeilageBtn = h('button', { class: 'btn quiet', 'data-testid': 'btn-shuffle-beilage', onclick: () => app.shuffleAllBeilage() }, icon('dice', 18), h('span', {}, 'Nur Beilagen würfeln'));
   const statusEl = h('p', { class: 'plan-status', 'data-testid': 'plan-status', role: 'status' });
   const warnEl = h('div', { 'data-testid': 'plan-warnung' });
   const listEl = h('ol', { class: 'days', 'data-testid': 'plan-tage' });

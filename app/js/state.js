@@ -1,8 +1,9 @@
 // Anwendungszustand und alle Aktionen. Kein DOM. Wird von den Ansichten abonniert.
-import { normalize, selectableIds } from './core/normalize.js';
+import { normalize, selectableIds, eligibleIds } from './core/normalize.js';
 import { rowsToSlots, emptySlots, setDish, setBeilage, toggleFix, stepPortionen, slotsToRows, slotsToTage, isComplete, defaultStart } from './core/plan.js';
 import { proposePlan, proposeBeilage, rerollDay, rerollBeilage as rerollBeilageCore, ShuffleError, seedFrom } from './core/shuffle.js';
 import { shoppingList } from './core/shopping.js';
+import { nameKey } from './core/parse.js';
 import { upsertRating } from './core/ratings.js';
 import { todayIso, addDays } from './core/dates.js';
 import { stampBerlin } from './core/format.js';
@@ -219,6 +220,11 @@ export function createApp({ storage, clock, makeClient, seedFor = null, openUrl,
   // Bericht. "Keine Beilage" ist ein gueltiger, dauerhafter Zustand, anders als beim Hauptgericht (D53): id darf
   // leer sein, um die Beilage wieder zu entfernen.
   function shuffleAllBeilage(modus = 'alle') {
+    // Kein einziges Beilage-Gericht im gewaehlten Modus ist ein gueltiger, dauerhafter Zustand (D53/D73) - seit
+    // D81 ruft shuffleMitBeilage() (plan.js) dies bei jedem Hauptgericht-Wuerfeln automatisch mit auf, darum
+    // still nichts tun statt eines Fehler-Toasts bei jedem Klick. Vor dem shuffleCount-Zaehler geprueft, damit
+    // ein wirkungsloser Aufruf die Zufallsreihenfolge nachfolgender Wuerfel-Vorgaenge nicht verschiebt.
+    if (eligibleIds(S.norm, modus, 'beilage').length === 0) return true;
     S.shuffleCount += 1;
     try {
       const r = proposeBeilage({ norm: S.norm, startIso: S.startIso, slots: S.slots, history: S.norm.plan, seed: seedFor(S.shuffleCount, nowIso()), modus });
@@ -340,6 +346,24 @@ export function createApp({ storage, clock, makeClient, seedFor = null, openUrl,
     await loadAusgaben();
   }
 
+  // ---- Dauerhaft ignorierte Zutaten (F28): Icon im Einkaufszettel (ignorieren) und Liste in den Einstellungen
+  // (wieder einkaufen). Optimistisches Update wie setDishFlag - der Einkaufszettel reagiert sofort, ohne auf die
+  // Antwort zu warten; schlaegt das Speichern fehl, geht der Rohdaten-Stand von vorher zurueck.
+  async function setZutatIgnoriert(name, ignoriert) {
+    const key = nameKey(name);
+    const vorRaw = S.raw.Ignorieren || [];
+    patchRaw('Ignorieren', (l) => {
+      const rest = l.filter((r) => nameKey(r.name) !== key);
+      return ignoriert ? [...rest, { name }] : rest;
+    });
+    emit();
+    try { await client().zutatIgnorierenSpeichern(name, ignoriert); return true; } catch (e) {
+      patchRaw('Ignorieren', () => vorRaw);
+      toast('Nicht gespeichert: ' + fehlerInfo(e).meldung, 'fehler'); emit();
+      return false;
+    }
+  }
+
   async function retryPending() {
     const ops = S.pending.slice();
     for (const op of ops) {
@@ -358,7 +382,7 @@ export function createApp({ storage, clock, makeClient, seedFor = null, openUrl,
     shuffleAllBeilage, rerollBeilage, chooseBeilage,
     rate, ownRating, saveDish, setDishFlag, saveSetting, setPrefs, getDraft, setDraft, clearDraft,
     shopping, toggleCheck, resetChecks, retryPending, toast,
-    loadAusgaben, saveAusgabe,
+    loadAusgaben, saveAusgabe, setZutatIgnoriert,
     today, now, copyText, shareText, openUrl, selectable: () => selectableIds(S.norm),
     selectableBeilage: () => selectableIds(S.norm, 'beilage'),
     isComplete: () => isComplete(S.slots), addDays, emptySlots,

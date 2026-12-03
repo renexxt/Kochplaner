@@ -78,6 +78,40 @@ def test_f06_wasser_steht_nicht_auf_der_liste(lab):
     rec.pruefe("F06", not any("wasser" in t for t in texte), "einkaufen = nein (Wasser) steht nicht auf der Liste")
 
 
+def test_f28_zutat_ignorieren_vom_einkaufszettel_aus_und_rueckgaengig_in_den_einstellungen(lab):
+    """D82: Icon im Einkaufszettel markiert eine Zutat dauerhaft als "nicht einkaufen", unabhaengig vom Gericht.
+    Rueckgaengig ueber die Einstellungen ("Wieder einkaufen"), sonst gaebe es keinen Weg zurueck."""
+    rec = lab.rec
+    m = lab.mock("kochplaner_test.xlsx")
+    m.api("plan_speichern", zeilen=[{"datum": "2026-11-18", "gericht_id": "G001", "portionen": 2, "fixiert": "nein"}])
+    app = lab.geraet(m, "iphone", jetzt="2026-11-18T07:00:00Z")
+    app.start_setzen("2026-11-18")
+    app.tab("einkauf")
+    texte = lambda: [e["text"] for e in app.einkauf()]
+    rec.pruefe("F28", "Pfeffer" in texte(), "Pfeffer steht normalerweise auf dem Zettel (Vorbedingung)")
+
+    rec.schritt("Pfeffer ueber das Icon im Einkaufszettel ignorieren")
+    zeile = app.page.locator('[data-testid="einkauf-eintrag"]', has_text="Pfeffer").locator("..")
+    zeile.locator('[data-testid="einkauf-ignorieren"]').click()
+    app.page.wait_for_function("() => ![...document.querySelectorAll('[data-testid=einkauf-eintrag] .txt')].some(e => e.innerText === 'Pfeffer')")
+    rec.pruefe("F28", "Pfeffer" not in texte(), "Pfeffer ist sofort weg, ohne neu zu laden")
+
+    app.neu_laden()
+    app.page.wait_for_selector('[data-testid="einkauf-eintrag"], [data-testid="einkauf-leer"]')
+    rec.pruefe("F28", "Pfeffer" not in texte(), "bleibt auch nach dem Neuladen weg (im Sheet gespeichert)")
+
+    rec.schritt("Einstellungen: Pfeffer steht in der Liste ignorierter Zutaten")
+    app.tab("einstellungen")
+    rec.pruefe("F28", app.da("ignoriert-entfernen-Pfeffer"), "Pfeffer steht unter 'Ignorierte Zutaten'")
+
+    rec.schritt("Wieder einkaufen: Pfeffer taucht auf dem Einkaufszettel wieder auf")
+    app.t("ignoriert-entfernen-Pfeffer").click()
+    app.page.wait_for_function("() => !document.querySelector('[data-testid=\"ignoriert-entfernen-Pfeffer\"]')")
+    app.tab("einkauf")
+    app.page.wait_for_function("() => [...document.querySelectorAll('[data-testid=einkauf-eintrag] .txt')].some(e => e.innerText === 'Pfeffer')")
+    rec.pruefe("F28", "Pfeffer" in texte(), "wieder auf dem Zettel, nachdem die Ignorierung aufgehoben wurde")
+
+
 def test_f06_leerer_plan(lab):
     rec = lab.rec
     m = lab.mock("profile_anna.xlsx")

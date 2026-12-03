@@ -51,4 +51,6 @@ mut "M30 beilage_id: Existenz wird nicht geprueft" "if (gid !== '' && bid !== ''
 mut "M31 setup() ergaenzt typ/beilage_id nicht mehr automatisch" "var toAdd = ergaenzbar.filter(function (c) { return cols.indexOf(c) >= 0 && head.indexOf(c) < 0; });" "var toAdd = [];"
 mut "M32 Lebensmittel fehlt in KP.TABS (Tab wird bei setup() nie angelegt, bei lesen() nie mitgeliefert)" "    Lebensmittel: ['name', 'kcal_je_100g'],
 " ""
+mut "M33 zutat_ignorieren_speichern: Name wird nicht normalisiert (Gross-/Kleinschreibung legt Dubletten statt Upsert an)" "t.records.forEach(function (r, k) { if (zutatSchluessel_(r.name) === key) row = t.rowNums[k]; });" "t.records.forEach(function (r, k) { if (r.name === name) row = t.rowNums[k]; });"
+mut "M34 zutat_ignorieren_speichern: leerer Name wird nicht abgewiesen" "if (!name) bad_('name', 'name darf nicht leer sein.');" "if (false) bad_('name', 'name darf nicht leer sein.');"
 cd /; rm -rf /tmp/mutgs
