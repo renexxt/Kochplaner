@@ -37,7 +37,7 @@ export function createApp({ storage, clock, makeClient, seedFor = null, openUrl,
   const S = {
     setup: null, raw: null, norm: normalize({}), syncedAt: null, online: true, loading: false, loadError: null,
     startIso: null, slots: [], planDirty: false, planStatus: 'leer', planFehler: null, warnung: null,
-    pending: [], checked: {}, prefs: { name: '', sheetLink: '', tourDone: false }, toast: null, shuffleCount: 0, shuffleModus: 'alle', listeFehler: null,
+    pending: [], checked: {}, prefs: { name: '', sheetLink: '', tourDone: false }, toast: null, shuffleCount: 0, shuffleModus: 'alle', shuffleModusBeilage: 'alle', listeFehler: null,
     // Ausgaben (F25): eigener, unabhaengiger Zustand, nicht Teil von raw/norm (bewusst getrennt vom Plan/Einkaufszettel).
     ausgaben: [], ausgabenLoading: false, ausgabenFehler: null,
   };
@@ -220,10 +220,11 @@ export function createApp({ storage, clock, makeClient, seedFor = null, openUrl,
   // Bericht. "Keine Beilage" ist ein gueltiger, dauerhafter Zustand, anders als beim Hauptgericht (D53): id darf
   // leer sein, um die Beilage wieder zu entfernen.
   function shuffleAllBeilage(modus = 'alle') {
-    // Kein einziges Beilage-Gericht im gewaehlten Modus ist ein gueltiger, dauerhafter Zustand (D53/D73) - seit
-    // D81 ruft shuffleMitBeilage() (plan.js) dies bei jedem Hauptgericht-Wuerfeln automatisch mit auf, darum
-    // still nichts tun statt eines Fehler-Toasts bei jedem Klick. Vor dem shuffleCount-Zaehler geprueft, damit
-    // ein wirkungsloser Aufruf die Zufallsreihenfolge nachfolgender Wuerfel-Vorgaenge nicht verschiebt.
+    S.shuffleModusBeilage = modus;
+    // Kein einziges Beilage-Gericht im gewaehlten Modus ist ein gueltiger, dauerhafter Zustand (D53/D73) - still
+    // nichts tun statt eines Fehler-Toasts, der sonst bei jedem Klick auf einem Sheet ohne Beilage-Gerichte
+    // erschiene. Vor dem shuffleCount-Zaehler geprueft, damit ein wirkungsloser Aufruf die Zufallsreihenfolge
+    // nachfolgender Wuerfel-Vorgaenge nicht verschiebt.
     if (eligibleIds(S.norm, modus, 'beilage').length === 0) return true;
     S.shuffleCount += 1;
     try {
@@ -238,7 +239,7 @@ export function createApp({ storage, clock, makeClient, seedFor = null, openUrl,
     if (s.fixiert) { toast('Dieser Tag ist fixiert. Erst die Fixierung lösen.', 'info'); return false; }
     S.shuffleCount += 1;
     try {
-      const r = rerollBeilageCore({ norm: S.norm, startIso: S.startIso, slots: S.slots, index, history: S.norm.plan, seed: seedFor(S.shuffleCount, nowIso()) });
+      const r = rerollBeilageCore({ norm: S.norm, startIso: S.startIso, slots: S.slots, index, history: S.norm.plan, seed: seedFor(S.shuffleCount, nowIso()), modus: S.shuffleModusBeilage });
       if (!r.geaendert) { toast('Es gibt keine andere passende Beilage.', 'info'); return false; }
       changed(r.slots);
       return true;

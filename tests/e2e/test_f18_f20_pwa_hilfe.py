@@ -294,8 +294,8 @@ def test_f20_neuling_schafft_plan_und_einkaufszettel_mit_der_tour(lab):
         pg.get_by_role("button", name="Fertig" if i == 6 else "Weiter").click()
     rec.gleich("F20", texte, EXPECT_TITEL, "Neuling liest alle sieben Tour-Schritte")
     pg.wait_for_function("!document.querySelector('#tour.open')")
-    rec.schritt("laut Tour 'Alle würfeln' tippen")
-    pg.get_by_role("button", name="Alle würfeln").click()
+    rec.schritt("laut Tour 'Hauptgerichte würfeln' tippen")
+    pg.get_by_role("button", name="Hauptgerichte würfeln").click()
     # F26: Seit Hauptgericht und Beilage getrennt sind, gibt es ".dish-name" zweimal je Tag (Beilage-Platzhalter
     # "Beilage hinzufügen" waere sonst faelschlich mitgezaehlt) - ".meal-part:not(.beilage)" grenzt auf das
     # Hauptgericht ein; das ist eine normale Gestaltungsklasse, keine Testkennung, passt also zum "Neuling"-Test.
