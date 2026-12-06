@@ -36,7 +36,7 @@ VERSION = 1
 TZ = ZoneInfo("Europe/Berlin")
 TABS = {
     "Gerichte": ["id", "name", "basis_portionen", "kcal_pro_portion", "tags", "favorit", "nie_wieder", "aktiv",
-                 "reicht_fuer_tage", "schritte", "quelle", "angelegt_am", "status", "typ"],
+                 "reicht_fuer_tage", "schritte", "quelle", "angelegt_am", "status", "typ", "dauer_minuten"],
     "Zutaten": ["gericht_id", "pos", "name", "menge", "einheit", "einkaufen"],
     "Plan": ["woche_start", "datum", "gericht_id", "portionen", "fixiert", "geaendert_am", "beilage_id"],
     "Bewertungen": ["gericht_id", "datum", "sterne", "notiz", "von"],
@@ -51,7 +51,7 @@ TABS = {
 }
 # Optionale Spalten, die ein bestehender (aelterer) Tab automatisch bekommt, ohne vorhandene Zeilen anzufassen
 # (dasselbe Prinzip wie setup() in Code.gs: nur die Kopfzeile waechst, leere Zelle = sicherer Standardwert).
-ERGAENZBAR = {"Gerichte": ["typ"], "Plan": ["beilage_id"]}
+ERGAENZBAR = {"Gerichte": ["typ", "dauer_minuten"], "Plan": ["beilage_id"]}
 # Tabs der allgemeinen Aktion "lesen" (Code.gs: KP.LESEN_TABS). Getrennt von TABS, das zusaetzlich fuer
 # die Spaltenpruefung aller Tabs gilt (auch Ausgaben).
 LESEN_TABS = ["Gerichte", "Zutaten", "Plan", "Bewertungen", "Einstellungen", "Lebensmittel", "Richtgewichte", "Ignorieren"]
@@ -106,6 +106,19 @@ def kcal_in(v, feld):
     if n is None or not (0 < n <= 5000):
         bad(feld, f"{feld} muss leer oder eine Zahl über 0 (höchstens 5000) sein.")
     return int(n) if n.is_integer() else n
+
+
+def dauer_in(v, feld):
+    """dauer_minuten (Tab Gerichte, F29): leer oder eine ganze Zahl von 1 bis 600 Minuten."""
+    if v in ("", None):
+        return ""
+    try:
+        n = float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else float(str(v).replace(",", "."))
+    except ValueError:
+        n = None
+    if n is None or not n.is_integer() or not (0 < n <= 600):
+        bad(feld, f"{feld} muss leer oder eine ganze Zahl von 1 bis 600 (Minuten) sein.")
+    return int(n)
 
 
 def typ_in(v, feld):
@@ -417,6 +430,8 @@ class Store:
             rec["quelle"] = text_in(g["quelle"], 500, "gericht.quelle") if has("quelle") else "App"
         if has("typ") or not row:
             rec["typ"] = typ_in(g["typ"], "gericht.typ") if has("typ") else "hauptgericht"
+        if has("dauer_minuten"):
+            rec["dauer_minuten"] = dauer_in(g["dauer_minuten"], "gericht.dauer_minuten")
         if not row:
             rec["angelegt_am"] = date_str(g["angelegt_am"], "gericht.angelegt_am") if g.get("angelegt_am") else now_iso()[:10]
         zutaten = None

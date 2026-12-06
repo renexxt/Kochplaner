@@ -16,7 +16,7 @@ var KP = {
   DATUMSSPALTEN: ['woche_start', 'datum', 'angelegt_am', 'geaendert_am'],
   TABS: {
     Gerichte: ['id', 'name', 'basis_portionen', 'kcal_pro_portion', 'tags', 'favorit', 'nie_wieder', 'aktiv',
-      'reicht_fuer_tage', 'schritte', 'quelle', 'angelegt_am', 'status', 'typ'],
+      'reicht_fuer_tage', 'schritte', 'quelle', 'angelegt_am', 'status', 'typ', 'dauer_minuten'],
     Zutaten: ['gericht_id', 'pos', 'name', 'menge', 'einheit', 'einkaufen'],
     Plan: ['woche_start', 'datum', 'gericht_id', 'portionen', 'fixiert', 'geaendert_am', 'beilage_id'],
     Bewertungen: ['gericht_id', 'datum', 'sterne', 'notiz', 'von'],
@@ -35,7 +35,7 @@ var KP = {
   },
   // Spalten, die setup() bei einem bestehenden (aelteren) Tab automatisch ergaenzt, ohne vorhandene Daten anzufassen.
   // Nur fuer neue, optionale Spalten mit sicherem Standardwert bei leerer Zelle (siehe DECISIONS.md).
-  ERGAENZBAR: { Gerichte: ['typ'], Plan: ['beilage_id'] },
+  ERGAENZBAR: { Gerichte: ['typ', 'dauer_minuten'], Plan: ['beilage_id'] },
   SETTINGS: {
     standard_portionen: { min: 1, max: 20, standard: 2 },
     wiederholungssperre_tage: { min: 1, max: 60, standard: 21 }
@@ -305,6 +305,7 @@ function gerichtSpeichern_(req) {
   if (has('schritte')) rec.schritte = textIn_(g.schritte, 20000, 'gericht.schritte');
   if (has('quelle') || !row) rec.quelle = has('quelle') ? textIn_(g.quelle, 500, 'gericht.quelle') : 'App';
   if (has('typ') || !row) rec.typ = has('typ') ? typIn_(g.typ, 'gericht.typ') : 'hauptgericht';
+  if (has('dauer_minuten')) rec.dauer_minuten = dauerIn_(g.dauer_minuten, 'gericht.dauer_minuten');
   if (!row) rec.angelegt_am = g.angelegt_am ? dateStr_(g.angelegt_am, 'gericht.angelegt_am') : nowIso_().slice(0, 10);
 
   var zutaten = null;
@@ -529,6 +530,15 @@ function kcalIn_(v, feld) {
   if (v === '' || v === null || v === undefined) return '';
   var n = typeof v === 'number' ? v : Number(String(v).replace(',', '.'));
   if (!isFinite(n) || n <= 0 || n > 5000) bad_(feld, feld + ' muss leer oder eine Zahl über 0 (höchstens 5000) sein.');
+  return n;
+}
+
+/** dauer_minuten (Tab Gerichte, F29): leer oder eine ganze Zahl von 1 bis 600 (10 Stunden, grosszuegig fuer z. B.
+ *  Schmorgerichte). Die App zeigt ohne Wert keine Zeitangabe, errät nichts. */
+function dauerIn_(v, feld) {
+  if (v === '' || v === null || v === undefined) return '';
+  var n = typeof v === 'number' ? v : Number(String(v).replace(',', '.'));
+  if (!isFinite(n) || !Number.isInteger(n) || n <= 0 || n > 600) bad_(feld, feld + ' muss leer oder eine ganze Zahl von 1 bis 600 (Minuten) sein.');
   return n;
 }
 

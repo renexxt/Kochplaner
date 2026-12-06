@@ -60,6 +60,7 @@ test('Fehlende Werte fallen auf Standardwerte, Zeilen ohne id oder Name werden i
   assert.equal(n.gerichte[0].favorit, false);
   assert.equal(n.gerichte[0].status, 'fertig');
   assert.equal(n.gerichte[0].kcal_pro_portion, null);
+  assert.equal(n.gerichte[0].dauer_minuten, null);
   assert.equal(n.gerichte[0].typ, 'hauptgericht');
   assert.equal(n.gerichte[0].zutaten.length, 1);
   assert.equal(n.gerichte[0].zutaten[0].einkaufen, true);
@@ -108,6 +109,24 @@ test('Lebensmittel und Richtgewichte: Zahlen tolerant, Einheiten wie bei Zutaten
   });
   assert.deepEqual(n.lebensmittel, [{ name: 'Reis', kcal_je_100g: 130.5 }]);
   assert.deepEqual(n.richtgewichte, [{ name: 'Ei', einheit: 'Stück', gramm: 55 }]);
+});
+
+test('dauer_minuten (F29): ganze Zahl wird uebernommen, 0/negativ/Text/leer wird null statt zu crashen', () => {
+  const n = normalize({ Gerichte: [
+    { id: 'A1', name: 'Mit Dauer', dauer_minuten: '35' },
+    { id: 'A2', name: 'Kommazahl wird abgerundet', dauer_minuten: '35,8' },
+    { id: 'A3', name: 'Null', dauer_minuten: 0 },
+    { id: 'A4', name: 'Negativ', dauer_minuten: -5 },
+    { id: 'A5', name: 'Text', dauer_minuten: 'viel' },
+    { id: 'A6', name: 'Leer', dauer_minuten: '' },
+  ] });
+  const byId = Object.fromEntries(n.gerichte.map((g) => [g.id, g.dauer_minuten]));
+  assert.equal(byId.A1, 35);
+  assert.equal(byId.A2, 35);
+  assert.equal(byId.A3, null);
+  assert.equal(byId.A4, null);
+  assert.equal(byId.A5, null);
+  assert.equal(byId.A6, null);
 });
 
 test('Ignorieren (F28): Namen werden getrimmt/kollabiert, leere Zeilen fallen weg, Dubletten (gleicher nameKey) bleiben nur einmal', () => {

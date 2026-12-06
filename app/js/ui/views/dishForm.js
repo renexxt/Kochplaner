@@ -19,7 +19,7 @@ export function dishFormView(app, { id, go, reload = () => go('#/gerichte') }) {
   }
   const f = {
     name: edit ? edit.name : '', basis: edit ? String(edit.basis_portionen) : String(S.norm.einstellungen.standard_portionen),
-    kcal: edit ? toStr(edit.kcal_pro_portion) : '', tags: edit ? edit.tags.join(', ') : '', schritte: edit ? edit.schritte : '',
+    kcal: edit ? toStr(edit.kcal_pro_portion) : '', dauer: edit ? toStr(edit.dauer_minuten) : '', tags: edit ? edit.tags.join(', ') : '', schritte: edit ? edit.schritte : '',
     zutaten: edit ? edit.zutaten.map((z) => ({ name: z.name, menge: toStr(z.menge), einheit: z.einheit || '', einkaufen: z.einkaufen, unklar: null })) : [],
     quick: '',
   };
@@ -82,6 +82,11 @@ export function dishFormView(app, { id, go, reload = () => go('#/gerichte') }) {
       kcal = Number(String(f.kcal).trim().replace(',', '.'));
       if (!(kcal > 0 && kcal <= 5000)) errs.push('kcal pro Portion: leer lassen oder eine Zahl über 0 (höchstens 5000) eingeben.');
     }
+    let dauer = '';
+    if (String(f.dauer).trim() !== '') {
+      dauer = Number(String(f.dauer).trim().replace(',', '.'));
+      if (!(Number.isInteger(dauer) && dauer > 0 && dauer <= 600)) errs.push('Zubereitungsdauer: leer lassen oder eine ganze Zahl von 1 bis 600 (Minuten) eingeben.');
+    }
     const zut = [];
     f.zutaten.forEach((z, i) => {
       const n = z.name.trim().replace(/\s+/g, ' ');
@@ -96,7 +101,7 @@ export function dishFormView(app, { id, go, reload = () => go('#/gerichte') }) {
       }
       zut.push({ name: n, menge, einheit: z.einheit, einkaufen: z.einkaufen ? 'ja' : 'nein' });
     });
-    return { errs, name, basis, kcal, zut };
+    return { errs, name, basis, kcal, dauer, zut };
   }
 
   async function save() {
@@ -110,8 +115,8 @@ export function dishFormView(app, { id, go, reload = () => go('#/gerichte') }) {
     if (v.errs.length) { setMsg('fehler', v.errs.join(' ')); return; }
     busy = true; saveBtn.disabled = true; saveBtn.textContent = 'Speichert …'; setMsg('', '');
     const gericht = { name: v.name, basis_portionen: v.basis, tags: f.tags.trim(), schritte: f.schritte };
-    if (edit) { gericht.id = edit.id; gericht.kcal_pro_portion = v.kcal; gericht.status = v.zut.length ? 'fertig' : 'idee'; }
-    else { if (v.kcal !== '') gericht.kcal_pro_portion = v.kcal; gericht.angelegt_am = app.today(); }
+    if (edit) { gericht.id = edit.id; gericht.kcal_pro_portion = v.kcal; gericht.dauer_minuten = v.dauer; gericht.status = v.zut.length ? 'fertig' : 'idee'; }
+    else { if (v.kcal !== '') gericht.kcal_pro_portion = v.kcal; if (v.dauer !== '') gericht.dauer_minuten = v.dauer; gericht.angelegt_am = app.today(); }
     try {
       const r = await app.saveDish(gericht, edit || v.zut.length ? v.zut : undefined, edit ? undefined : anfrageId);
       const dupe = (r.warnungen || []).some((w) => w.code === 'NAME_EXISTIERT');
@@ -136,6 +141,7 @@ export function dishFormView(app, { id, go, reload = () => go('#/gerichte') }) {
     h('div', { class: 'two' },
       field('Basisportionen', h('input', { type: 'text', inputmode: 'numeric', value: f.basis, 'data-testid': 'gericht-basis', oninput: (e) => { f.basis = e.target.value; keepDraft(); } }), 'Für diese Portionen gelten die Mengen.'),
       field('kcal pro Portion', h('input', { type: 'text', inputmode: 'decimal', value: f.kcal, placeholder: 'optional', 'data-testid': 'gericht-kcal', oninput: (e) => { f.kcal = e.target.value; keepDraft(); } }), 'Leer = „kcal fehlt“.')),
+    field('Zubereitungsdauer in Minuten', h('input', { type: 'text', inputmode: 'numeric', value: f.dauer, placeholder: 'optional', 'data-testid': 'gericht-dauer', oninput: (e) => { f.dauer = e.target.value; keepDraft(); } }), 'Arbeitszeit und Koch-/Backzeit zusammen. Leer = keine Zeitangabe.'),
     field('Tags', h('input', { type: 'text', value: f.tags, placeholder: 'Suppe, vegetarisch', 'data-testid': 'gericht-tags', oninput: (e) => { f.tags = e.target.value; keepDraft(); } }), 'Mit Komma trennen, für die Suche. Der Tag „diät“ markiert ein Diät-Gericht zum Würfeln.'),
     h('section', { class: 'card inner' },
       h('h3', {}, 'Zutaten'),

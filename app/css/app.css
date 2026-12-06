@@ -170,6 +170,17 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .week-grid-card { padding-left: 8px; padding-right: 8px; }
 .week-grid-card h3 { margin: 0 0 8px 4px; }
 .week-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+/* Zeiteinstellungen (F29): Wochentag-Raster wie das Wochenraster, aber eigene Knopf-Zellen mit Kategorie-Farbe. */
+[data-testid="zeiteinstellungen"] { padding-left: 8px; padding-right: 8px; }
+.zeit-grid { margin: 8px 0; gap: 3px; }
+.zeit-tag { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 44px; min-height: 48px; padding: 6px 0; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--muted); font: inherit; font-size: .74rem; cursor: pointer; }
+.zeit-tag b { font-size: .8rem; color: var(--ink); }
+.zeit-tag.zeit-kurz { background: var(--warn-bg); border-color: transparent; color: var(--warn-ink); }
+.zeit-tag.zeit-kurz b { color: var(--warn-ink); }
+.zeit-tag.zeit-mittel { background: var(--bg); border-color: var(--ink); color: var(--ink); }
+.zeit-tag.zeit-mittel b { color: var(--ink); }
+.zeit-tag.zeit-gross { background: var(--ok-bg); border-color: transparent; color: var(--ok-ink); }
+.zeit-tag.zeit-gross b { color: var(--ok-ink); }
 .week-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 62px; min-width: 44px; padding: 4px 2px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; cursor: pointer; text-align: center; }
 .week-cell.heute { box-shadow: 0 0 0 2px var(--accent); background: var(--accent-soft); }
 .week-cell .wg-wd { font-size: .72rem; font-weight: 700; color: var(--muted); white-space: nowrap; }
@@ -210,6 +221,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
    Hauptgericht und was Beilage ist, nicht nur ueber Reihenfolge und Kategorie-Icon. */
 .meal-lbl { display: inline-flex; align-items: center; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); background: var(--bg); border: 1px solid var(--line); padding: 2px 9px; border-radius: 8px; margin-bottom: 4px; }
 .meal-part.beilage .meal-lbl { color: var(--accent-dark); background: var(--accent-soft); border-color: transparent; }
+/* Zubereitungsdauer (F29): kleines Badge neben dem Hauptgericht/Beilage-Label, Gesamtzeile unten am Tag. */
+.dauer-badge { display: inline-flex; align-items: center; gap: 3px; font-size: .72rem; color: var(--muted); margin-left: 6px; }
+.dauer-badge .ico { flex-shrink: 0; }
+.dauer-gesamt { font-size: .85rem; color: var(--muted); display: flex; align-items: center; gap: 4px; margin: 2px 0; }
 .meal-part .row { margin-top: 2px; }
 /* Drei gleich breite Kacheln (Neu würfeln / Kochbuch / Nie wieder) in einer Zeile statt untereinander. */
 .tile-row-3 { flex-wrap: nowrap; gap: 6px; }

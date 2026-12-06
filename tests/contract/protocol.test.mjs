@@ -233,7 +233,7 @@ for (const kind of KINDS) {
       assert.deepEqual(r, { ok: true, id: 'G041', neu: true, warnungen: [] });
       const g = (await api.lesen()).daten.Gerichte.at(-1);
       assert.deepEqual(g, { id: 'G041', name: 'Kürbis Suppe', basis_portionen: 2, kcal_pro_portion: 420, tags: 'Suppe', favorit: 'nein', nie_wieder: 'nein', aktiv: 'ja',
-        reicht_fuer_tage: 1, schritte: 'Kochen.\nPürieren.', quelle: 'App', angelegt_am: '2026-11-14', status: 'fertig', typ: 'hauptgericht' });
+        reicht_fuer_tage: 1, schritte: 'Kochen.\nPürieren.', quelle: 'App', angelegt_am: '2026-11-14', status: 'fertig', typ: 'hauptgericht', dauer_minuten: '' });
       const z = (await api.lesen()).daten.Zutaten.filter((x) => x.gericht_id === 'G041');
       assert.deepEqual(z, [
         { gericht_id: 'G041', pos: 1, name: 'Kürbis', menge: 1, einheit: 'Stück', einkaufen: 'ja' },
@@ -326,6 +326,9 @@ for (const kind of KINDS) {
         [{ ...ok, favorit: 'eventuell' }, undefined, 'gericht.favorit'], [{ ...ok, reicht_fuer_tage: 8 }, undefined, 'gericht.reicht_fuer_tage'],
         [{ ...ok, status: 'fast' }, undefined, 'gericht.status'], [{ ...ok, angelegt_am: 'heute' }, undefined, 'gericht.angelegt_am'],
         [{ ...ok, typ: 'unsinn' }, undefined, 'gericht.typ'], [{ ...ok, typ: 'Hauptspeise' }, undefined, 'gericht.typ'],
+        [{ ...ok, dauer_minuten: -5 }, undefined, 'gericht.dauer_minuten'], [{ ...ok, dauer_minuten: 0 }, undefined, 'gericht.dauer_minuten'],
+        [{ ...ok, dauer_minuten: 601 }, undefined, 'gericht.dauer_minuten'], [{ ...ok, dauer_minuten: '20,5' }, undefined, 'gericht.dauer_minuten'],
+        [{ ...ok, dauer_minuten: 'lange' }, undefined, 'gericht.dauer_minuten'],
         [{ ...ok, tags: 'x'.repeat(201) }, undefined, 'gericht.tags'],
         [ok, [{ ...z, name: '' }], 'zutaten[0].name'], [ok, [z, { ...z, menge: -1 }], 'zutaten[1].menge'], [ok, [{ ...z, menge: 'ein bisschen' }], 'zutaten[0].menge'],
         [ok, [{ ...z, einkaufen: 'vielleicht' }], 'zutaten[0].einkaufen'], [ok, [{ ...z, einheit: 'x'.repeat(21) }], 'zutaten[0].einheit'],
@@ -338,6 +341,13 @@ for (const kind of KINDS) {
         await rejects(p, feld === 'gericht.id' ? 'GERICHT_UNBEKANNT' : 'EINGABE_UNGUELTIG', feld);
       }
       assert.deepEqual(stable(await be.dump()), dump0, 'Fehler duerfen nichts veraendern');
+    });
+
+    it('gericht_speichern: dauer_minuten wird gespeichert (F29), leer laesst sie wieder leer', async () => {
+      const r = await api.gerichtSpeichern({ name: 'Mit Dauer', angelegt_am: '2026-11-14', dauer_minuten: 35 });
+      assert.equal((await api.lesen()).daten.Gerichte.find((g) => g.id === r.id).dauer_minuten, 35);
+      await api.gerichtSpeichern({ id: r.id, dauer_minuten: '' });
+      assert.equal((await api.lesen()).daten.Gerichte.find((g) => g.id === r.id).dauer_minuten, '');
     });
 
     it('gericht_speichern mit anfrage_id: gleiche Kennung aendert das schon angelegte Gericht, legt kein Doppel an (verlorene Antwort)', async () => {

@@ -69,7 +69,13 @@ export function kochbuchView(app, { id, go }) {
       // Kategorie-Icon statt Foto (dishIcon.js, Urheberrecht im oeffentlichen Repo, Auftrag vom 29.11.2026):
       // als Geschwister-Element, nicht im h2 verschachtelt, damit kochbuch-name weiterhin exakt gericht.name ist.
       h('div', { class: 'row' }, icon(dishIconName(gericht), 26, 'dish-ico'), h('h2', { class: 'form-title', 'data-testid': 'kochbuch-name' }, gericht.name)),
-      gericht.tags.length ? h('p', { class: 'hint', 'data-testid': 'kochbuch-tags' }, gericht.tags.join(', ')) : null),
+      gericht.tags.length ? h('p', { class: 'hint', 'data-testid': 'kochbuch-tags' }, gericht.tags.join(', ')) : null,
+      gericht.dauer_minuten !== null
+        ? h('p', { class: 'hint', 'data-testid': 'kochbuch-dauer' }, icon('clock', 16), ` ${gericht.dauer_minuten} Min.`)
+        : null,
+      // Direkter Sprung zum Bearbeiten-Formular (z. B. um die Zubereitungsdauer einzutragen), ohne den Umweg
+      // ueber die Gerichteliste (Nutzerwunsch).
+      h('button', { class: 'btn quiet small', 'data-testid': 'kochbuch-bearbeiten', onclick: () => go('#/gericht/' + gericht.id) }, icon('edit', 16), 'Gericht bearbeiten')),
     h('section', { class: 'card' },
       h('div', { class: 'row between' },
         h('span', { class: 'lbl' }, 'Portionen'),

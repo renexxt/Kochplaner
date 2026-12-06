@@ -69,6 +69,8 @@ const PATHS = {
   reis: '<circle cx="12" cy="14" r="7"/><path d="M8.5 12.5h1M11 11.5h1M13.5 12.5h1M9.5 15h1M12 15.5h1M14.5 14.5h1"/>',
   beilage: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/>',
   essen: '<path d="M7 3v5M9.5 3v5M12 3v5M9.5 8v13"/><path d="M16 3c0 2.5-1.5 3.5-1.5 6s1.5 2.5 1.5 2.5v9.5"/>',
+  // Zubereitungsdauer (F29)
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
 };
 export function icon(name, size = 22, cls = '') {
   const span = document.createElement('span');

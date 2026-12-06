@@ -54,6 +54,8 @@ export function normalize(raw) {
     if (basis === null || basis.lte(Fr.ZERO)) basis = Fr.of(settings.standard_portionen);
     let kcal = parseAmount(r.kcal_pro_portion);
     if (kcal !== null && kcal.lte(Fr.ZERO)) kcal = null;
+    let dauer = parseAmount(r.dauer_minuten);
+    dauer = dauer !== null && dauer.gt(Fr.ZERO) ? Number(dauer.floor()) : null;
     let tage = parseAmount(r.reicht_fuer_tage);
     tage = tage !== null && tage.gte(Fr.ONE) ? Number(tage.floor()) : 1;
     const z = (zut.get(gid) || []).slice().sort((a, b) => a.pos - b.pos || a._row - b._row);
@@ -63,7 +65,7 @@ export function normalize(raw) {
       favorit: toBool(r.favorit, false), nie_wieder: toBool(r.nie_wieder, false), aktiv: toBool(r.aktiv, true),
       reicht_fuer_tage: tage, schritte: str(r.schritte), quelle: str(r.quelle), angelegt_am: parseDate(r.angelegt_am),
       status: str(r.status).trim().toLowerCase() === 'idee' ? 'idee' : 'fertig',
-      typ: normTyp(r.typ), zutaten: z,
+      typ: normTyp(r.typ), dauer_minuten: dauer, zutaten: z,
     });
   }
 
