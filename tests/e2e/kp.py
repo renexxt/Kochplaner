@@ -191,10 +191,17 @@ class App:
         return self.page.evaluate(JS_TAGE)
 
     def wuerfeln(self):
-        self.t("btn-shuffle-alle").click()
+        self.t("btn-shuffle-haupt").click()
         self.gespeichert()
 
     def start_setzen(self, iso):
+        # Startdatum steckt seit D83 in einem <details>, standardmaessig eingeklappt - direkt oeffnen (nicht per
+        # Klick: waehrend der Tour liegt ein Overlay darueber, das Klicks abfaengt; dieser Helfer will nur das
+        # Feld erreichbar machen, nicht die Klick-Interaktion selbst pruefen - siehe
+        # test_f01_startdatum_ein_ausklappbar in test_f01_f05_plan.py).
+        details = self.t("start-details")
+        if details.count():
+            details.evaluate("el => el.open = true")
         self.t("plan-start").fill(iso)
         self.page.wait_for_function("(d) => document.querySelector('[data-testid=day-0]')?.dataset.datum === d", arg=iso)
 

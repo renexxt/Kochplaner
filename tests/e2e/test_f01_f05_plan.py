@@ -62,6 +62,26 @@ def test_f01_heute_knopf_und_ungueltig(lab):
     rec.pruefe("F01", app.page.evaluate("document.querySelector('[data-testid=plan-start]').value") == "2026-11-14", "Feld springt auf gueltigen Wert zurueck")
 
 
+def test_f01_startdatum_ein_ausklappbar(lab):
+    """D83: Das Startdatum ist ein natives <details>, standardmaessig eingeklappt (nur Kurzinfo sichtbar),
+    bleibt nach dem Aufklappen offen (kein ueberraschendes Wieder-Zuklappen nach einer Datumsaenderung)."""
+    rec = lab.rec
+    m = lab.mock("kochplaner_test.xlsx")
+    app = lab.geraet(m, "iphone", jetzt="2026-11-14T08:30:00Z")
+    details = app.t("start-details")
+    rec.pruefe("F01", details.get_attribute("open") is None, "nach dem Verbinden standardmaessig eingeklappt")
+    rec.pruefe("F01", "–" in app.text("start-kurzinfo"), f"Kurzinfo zeigt einen Datumsbereich: {app.text('start-kurzinfo')!r}")
+    rec.pruefe("F01", not app.da("plan-start") or not app.t("plan-start").is_visible(), "Datumsfeld ist eingeklappt nicht sichtbar")
+    rec.schritt("Aufklappen per Antippen der Kurzinfo")
+    app.t("start-details").locator("summary").click()
+    rec.pruefe("F01", details.get_attribute("open") is not None, "jetzt aufgeklappt")
+    rec.pruefe("F01", app.t("plan-start").is_visible(), "Datumsfeld jetzt sichtbar")
+    rec.schritt("Datum aendern: bleibt aufgeklappt")
+    app.t("plan-start").fill("2026-12-01")
+    app.page.wait_for_function("document.querySelector('[data-testid=day-0]')?.dataset.datum === '2026-12-01'")
+    rec.pruefe("F01", details.get_attribute("open") is not None, "bleibt nach einer Datumsaenderung aufgeklappt")
+
+
 def test_f02_shuffle_anna(lab):
     rec = lab.rec
     p, m, app = profil_geraet(lab, "anna")

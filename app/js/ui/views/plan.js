@@ -37,17 +37,28 @@ export function planView(app, { overlay, setupNeeded, go }) {
     onchange: (e) => { if (!app.setStart(e.target.value)) e.target.value = S.startIso; },
   });
   const rangeEl = h('p', { class: 'range', 'data-testid': 'plan-bereich' });
-  // Die drei Haupt-Wuerfel-Knoepfe wuerfeln seit D81 automatisch die Beilage im selben Modus mit (die Datenschicht
-  // proposeBeilage kennt diaet/alle/lecker genau wie proposePlan, siehe shuffle.js - vorher nur beim separaten
-  // "Beilagen wuerfeln"-Knopf genutzt, und dort immer ungefiltert "alle"). Kein zusaetzlicher Knopf noetig.
-  const shuffleMitBeilage = (modus) => { app.shuffleAll(modus); app.shuffleAllBeilage(modus); };
-  const shuffleDiaetBtn = h('button', { class: 'btn primary', 'data-testid': 'btn-shuffle-diaet', onclick: () => shuffleMitBeilage('diaet') }, icon('dice', 20), h('span', {}, 'Diät würfeln'));
-  const shuffleAlleBtn = h('button', { class: 'btn primary', 'data-testid': 'btn-shuffle-alle', 'data-tour': 'shuffle', onclick: () => shuffleMitBeilage('alle') }, icon('dice', 20), h('span', {}, 'Alle würfeln'));
-  const shuffleLeckerBtn = h('button', { class: 'btn primary', 'data-testid': 'btn-shuffle-lecker', onclick: () => shuffleMitBeilage('lecker') }, icon('dice', 20), h('span', {}, 'Lecker würfeln'));
-  // Eigener Knopf bleibt zusaetzlich bestehen: nur die Beilage neu wuerfeln, ohne das Hauptgericht anzufassen
-  // (ungefiltert "alle", wie bisher - ein eigener Diaet/Lecker-Modus hier waere doppelt, da die drei Knoepfe oben
-  // das jetzt automatisch mit der passenden Beilage erledigen).
-  const shuffleBeilageBtn = h('button', { class: 'btn quiet', 'data-testid': 'btn-shuffle-beilage', onclick: () => app.shuffleAllBeilage() }, icon('dice', 18), h('span', {}, 'Nur Beilagen würfeln'));
+  // Ein gemeinsamer Modus-Schalter (Diät/Alle/Lecker, Single-Choice) gilt fuer beide Wuerfel-Knoepfe darunter
+  // (Hauptgerichte, Beilagen), aber jeder Knopf wird einzeln geklickt - so lassen sich Hauptgericht und Beilage
+  // mit unterschiedlichem Modus wuerfeln (z. B. Hauptgericht Lecker, Beilage Diät), wenn man den Schalter
+  // zwischen den beiden Klicks umstellt (D83, loest die automatische Kopplung aus D81 wieder ab: die war zu
+  // starr, weil beide Komponenten immer denselben Modus bekamen). Reiner UI-Zustand dieser Ansicht, nicht
+  // gespeichert - der jeweils zuletzt tatsaechlich benutzte Modus je Komponente steht in app.state.shuffleModus
+  // / shuffleModusBeilage (state.js) und bestimmt den Modus beim Neu-wuerfeln eines einzelnen Tages.
+  const MODI = [['diaet', 'Diät'], ['alle', 'Alle'], ['lecker', 'Lecker']];
+  let modus = 'alle';
+  const modusSegEl = h('div', { class: 'segmented', role: 'group', 'aria-label': 'Modus für Würfeln' });
+  function renderModusSeg() {
+    clear(modusSegEl);
+    for (const [k, label] of MODI) {
+      modusSegEl.append(h('button', {
+        class: 'seg' + (modus === k ? ' on' : ''), 'aria-pressed': modus === k ? 'true' : 'false',
+        'data-testid': `modus-${k}`, onclick: () => { modus = k; renderModusSeg(); },
+      }, label));
+    }
+  }
+  renderModusSeg();
+  const shuffleHauptBtn = h('button', { class: 'btn primary', 'data-testid': 'btn-shuffle-haupt', 'data-tour': 'shuffle', onclick: () => app.shuffleAll(modus) }, icon('dice', 20), h('span', {}, 'Hauptgerichte würfeln'));
+  const shuffleBeilageBtn = h('button', { class: 'btn primary', 'data-testid': 'btn-shuffle-beilage', onclick: () => app.shuffleAllBeilage(modus) }, icon('dice', 20), h('span', {}, 'Beilagen würfeln'));
   const statusEl = h('p', { class: 'plan-status', 'data-testid': 'plan-status', role: 'status' });
   const warnEl = h('div', { 'data-testid': 'plan-warnung' });
   const listEl = h('ol', { class: 'days', 'data-testid': 'plan-tage' });
@@ -186,15 +197,21 @@ export function planView(app, { overlay, setupNeeded, go }) {
     });
   }
 
+  // Startdatum steht man einmal ein und braucht es danach selten - deshalb standardmaessig eingeklappt (Layout-
+  // Wunsch, Mockup 3A), nur eine Kurzinfo (Datumsbereich) sichtbar. Natives <details>/<summary> statt eigenem
+  // Auf/Zu-Zustand: braucht kein JS, ist von Haus aus per Tastatur/Screenreader bedienbar und bleibt offen,
+  // sobald man es einmal geoeffnet hat (kein versehentliches Wieder-Zuklappen nach einer Datumsaenderung).
+  const startKurzEl = h('span', { 'data-testid': 'start-kurzinfo' });
   root.append(
-    h('section', { class: 'card start', 'data-tour': 'start' },
+    h('details', { class: 'card start', 'data-tour': 'start', 'data-testid': 'start-details' },
+      h('summary', {}, icon('calendar', 18), startKurzEl),
       h('label', { for: 'startdatum', class: 'lbl' }, 'Startdatum'),
       h('div', { class: 'row' }, startInput, h('button', { class: 'btn quiet', 'aria-label': 'Heute als Start', 'data-testid': 'start-heute', onclick: () => { app.setStart(app.today()); } }, 'Heute')),
       rangeEl),
     h('div', { class: 'row between dash-head' }, h('h2', {}, 'Dashboard'), anpassenBtn),
     dashListEl,
-    h('div', { class: 'actions row shuffle-row' }, shuffleDiaetBtn, shuffleAlleBtn, shuffleLeckerBtn),
-    h('div', { class: 'actions row' }, shuffleBeilageBtn),
+    h('section', { class: 'card shuffle-card' }, modusSegEl,
+      h('div', { class: 'actions row shuffle-row' }, shuffleHauptBtn, shuffleBeilageBtn)),
     warnEl, statusEl, listEl);
 
   const dish = (id) => S.norm.gerichte.find((g) => g.id === id) || null;
@@ -260,7 +277,9 @@ export function planView(app, { overlay, setupNeeded, go }) {
             h('p', { class: 'kcal-gesamt', 'data-testid': `${testid}-kcal-gesamt` }, `${deNum(kcalInfo.kcal_gesamt)} kcal gesamt`))
         : h('p', { class: 'kcal', 'data-testid': `${testid}-kcal` }, h('span', { class: 'missing', 'data-testid': `${testid}-kcal-fehlt` }, 'kcal fehlt'))) : null,
       schritteBlock(g, `${testid}-schritte`),
-      h('div', { class: 'row' },
+      // Drei gleich breite Kacheln in einer Zeile statt untereinander (Layout-Wunsch, Mockup 2B): Icon und Text
+      // nebeneinander, schmalere Schrift, damit "Im Kochbuch ansehen" (hier verkuerzt zu "Kochbuch") noch passt.
+      h('div', { class: 'row tile-row-3' },
         h('button', {
           class: 'btn quiet small', 'data-testid': `${testid}-reroll`, disabled: slot.fixiert,
           'aria-label': `${beilage ? 'Beilage' : 'Hauptgericht'} neu würfeln, nur dieser Tag`,
@@ -272,7 +291,7 @@ export function planView(app, { overlay, setupNeeded, go }) {
           class: 'btn quiet small', 'data-testid': `${testid}-kochbuch`,
           'aria-label': `${g.name} im Kochbuch ansehen`,
           onclick: () => go('#/kochbuch/' + g.id),
-        }, icon('book', 18), 'Im Kochbuch ansehen') : null,
+        }, icon('book', 18), 'Kochbuch') : null,
         // Schnelles Feedback direkt vom Tag aus (Auftrag "Dashboard", Punkt 5): derselbe nie_wieder-Schalter wie
         // in der Gerichteliste (app.setDishFlag, dishes.js), nur von hier aus erreichbar. Wirkt erst beim
         // naechsten Wuerfeln (eligibleIds/selectableIds schliessen nie_wieder aus), aendert diesen Tag nicht.
@@ -281,7 +300,7 @@ export function planView(app, { overlay, setupNeeded, go }) {
           'aria-pressed': g.nie_wieder ? 'true' : 'false',
           'aria-label': `${g.name}: ${g.nie_wieder ? 'Markierung "nie wieder" aufheben' : 'als "nie wieder" markieren, wird dann nicht mehr vorgeschlagen'}`,
           onclick: () => app.setDishFlag(g.id, 'nie_wieder', !g.nie_wieder),
-        }, 'Nie wieder') : null));
+        }, icon('ban', 18), 'Nie wieder') : null));
   }
 
   function dayCard(slot, i, state) {
@@ -325,6 +344,7 @@ export function planView(app, { overlay, setupNeeded, go }) {
     const days = weekDays(S.startIso);
     if (startInput.value !== S.startIso) startInput.value = S.startIso;
     rangeEl.textContent = `${days[0].wochentag}, ${formatDE(days[0].datum)} bis ${days[6].wochentag}, ${formatDE(days[6].datum)} (7 Tage)`;
+    startKurzEl.textContent = `${formatDE(days[0].datum)} – ${formatDE(days[6].datum)}`;
     clear(warnEl);
     if (S.warnung === 'WENIGER_ALS_7') warnEl.append(h('p', { class: 'note warn', role: 'alert' }, 'Es gibt weniger als 7 passende Gerichte. Einzelne Gerichte kommen deshalb mehrfach vor. Lege weitere Gerichte an, damit es abwechslungsreicher wird.'));
     if (S.warnung === 'WENIGER_ALS_7_BEILAGE') warnEl.append(h('p', { class: 'note warn', role: 'alert', 'data-testid': 'plan-warnung-beilage' }, 'Es gibt weniger als 7 passende Beilagen-Gerichte. Einzelne Beilagen kommen deshalb mehrfach vor. Lege weitere Beilagen-Gerichte an (Typ „Beilage“), damit es abwechslungsreicher wird.'));

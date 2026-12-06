@@ -114,12 +114,20 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 
 /* Plan */
 .plan .start .row { gap: 8px; }
+.plan .start summary { gap: 8px; list-style: none; }
+.plan .start summary::-webkit-details-marker { display: none; }
+.plan .start[open] summary { margin-bottom: 8px; }
 .plan input[type=date] { flex: 1; }
 .range { color: var(--muted); font-size: .9rem; margin: 8px 0 0; }
 .actions { margin: 12px 0 4px; }
 .shuffle-row { flex-wrap: nowrap; gap: 8px; }
 .shuffle-row .btn { flex: 1; min-width: 0; min-height: 56px; padding: 0 4px; white-space: normal; text-align: center; font-size: .86rem; line-height: 1.15; }
 .shuffle-row .btn .ico { flex-shrink: 0; }
+/* Gemeinsamer Modus-Schalter (Diät/Alle/Lecker) oberhalb der beiden Wuerfel-Knoepfe (D83). */
+.shuffle-card { margin: 12px 0 4px; }
+.segmented { display: flex; gap: 6px; margin-bottom: 10px; }
+.seg { flex: 1; min-height: 44px; padding: 0 8px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--muted); font: inherit; font-weight: 600; font-size: .9rem; cursor: pointer; }
+.seg.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-dark); }
 .plan-status { font-size: .85rem; color: var(--muted); min-height: 1.2em; margin: 6px 2px; }
 
 /* Dashboard (Plan als Uebersicht, individualisierbar): drei Kacheln (Wochenraster, Wochenkalorien, Ausgaben) */
@@ -203,6 +211,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .meal-lbl { display: inline-flex; align-items: center; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); background: var(--bg); border: 1px solid var(--line); padding: 2px 9px; border-radius: 8px; margin-bottom: 4px; }
 .meal-part.beilage .meal-lbl { color: var(--accent-dark); background: var(--accent-soft); border-color: transparent; }
 .meal-part .row { margin-top: 2px; }
+/* Drei gleich breite Kacheln (Neu würfeln / Kochbuch / Nie wieder) in einer Zeile statt untereinander. */
+.tile-row-3 { flex-wrap: nowrap; gap: 6px; }
+.tile-row-3 .btn { flex: 1; min-width: 0; padding: 0 4px; white-space: nowrap; font-size: .82rem; }
+.tile-row-3 .btn .ico { flex-shrink: 0; }
 /* Zubereitung (schritte) in der Tagesansicht (F26), zugeklappt wie die Rangliste-Details */
 .schritte { margin: 0 0 4px; }
 .schritte summary { font-size: .88rem; color: var(--accent-dark); }

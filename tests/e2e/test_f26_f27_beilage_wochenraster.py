@@ -125,17 +125,26 @@ def test_f26_beilagen_wuerfeln_fuellt_alle_tage_nur_aus_dem_beilage_pool(lab):
     rec.pruefe("F26", all(r["gericht_id"] not in BEILAGEN for r in plan), "kein Hauptgericht ist zufaellig eine Beilage")
 
 
-def test_f26_diaet_wuerfeln_waehlt_auch_beilage_aus_dem_diaet_pool(lab):
-    """D81: die drei Haupt-Wuerfel-Knoepfe (Diaet/Alle/Lecker) wuerfeln seit D81 automatisch die Beilage im selben
-    Modus mit (ohne eigenen Knopf dafuer). Von G041-G044 traegt nur G044 (Blattsalat) das Tag 'diät' - "Diät
-    würfeln" muss die Beilage deshalb an jedem Tag deterministisch auf G044 setzen."""
+def test_f26_gemeinsamer_modus_schalter_gilt_fuer_den_als_naechstes_geklickten_wuerfel_knopf(lab):
+    """D83: Ein gemeinsamer Modus-Schalter (Diät/Alle/Lecker) gilt fuer beide Wuerfel-Knoepfe (Hauptgerichte,
+    Beilagen), aber jeder Knopf wird einzeln geklickt - so lassen sich Hauptgericht und Beilage mit
+    unterschiedlichem Modus wuerfeln, wenn man den Schalter zwischen den beiden Klicks umstellt. Von G041-G044
+    traegt nur G044 (Blattsalat) das Tag 'diät' - "Beilagen würfeln" im Modus Diät muss die Beilage deshalb an
+    jedem Tag deterministisch auf G044 setzen, unabhaengig vom Hauptgericht-Modus."""
     rec = lab.rec
     m, app = geraet(lab)
-    app.t("btn-shuffle-diaet").click()
+    rec.schritt("Hauptgerichte im Modus 'Alle' wuerfeln (Standard-Modus, kein Umschalten noetig)")
+    app.t("btn-shuffle-haupt").click()
+    app.gespeichert()
+    haupt_vorher = [r["gericht_id"] for r in m.tab("Plan")]
+    rec.schritt("Modus auf 'Diät' umstellen, dann nur die Beilage wuerfeln")
+    app.t("modus-diaet").click()
+    app.t("btn-shuffle-beilage").click()
     app.gespeichert()
     plan = m.tab("Plan")
     rec.pruefe("F26", len(plan) == 7, "7 Tage gespeichert")
-    rec.pruefe("F26", all(r.get("beilage_id") == "G044" for r in plan), "Diät würfeln setzt ueberall die einzige diät-Beilage (G044), ohne dass extra 'Beilagen würfeln' geklickt wurde: " + ", ".join(sorted({r.get("beilage_id") for r in plan})))
+    rec.pruefe("F26", all(r.get("beilage_id") == "G044" for r in plan), "Beilagen würfeln im Modus Diät setzt ueberall die einzige diät-Beilage (G044): " + ", ".join(sorted({r.get("beilage_id") for r in plan})))
+    rec.gleich("F26", [r["gericht_id"] for r in plan], haupt_vorher, "Hauptgerichte bleiben vom separaten Beilage-Wuerfeln unberuehrt")
 
 
 def test_f27_wochenraster_tag_antippen_springt_zur_tageskachel(lab):

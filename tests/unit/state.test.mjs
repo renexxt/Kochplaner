@@ -207,6 +207,14 @@ describe('Zustand: Beilage (F26)', () => {
     assert.deepEqual(b.app.state.slots.map((s) => s.gericht_id), vorher.haupt, 'Hauptgerichte unveraendert');
     assert.ok(b.app.state.slots.every((s) => !s.beilage_id), 'keine Beilage gesetzt');
   });
+  it('D83: shuffleAllBeilage merkt sich den zuletzt benutzten Modus getrennt von shuffleAll (Hauptgericht), rerollBeilage uebernimmt ihn', async () => {
+    const b = await connected({ api: fakeApi(withBeilagen()) });
+    assert.equal(b.app.state.shuffleModusBeilage, 'alle', 'Standard vor jedem Wuerfeln');
+    b.app.shuffleAll('lecker');
+    b.app.shuffleAllBeilage('diaet');
+    assert.equal(b.app.state.shuffleModus, 'lecker', 'Hauptgericht-Modus unveraendert vom Beilage-Aufruf');
+    assert.equal(b.app.state.shuffleModusBeilage, 'diaet', 'Beilage merkt sich ihren eigenen, zuletzt benutzten Modus');
+  });
   it('rerollBeilage aendert nur die Beilage des einen Tages; fixierter Tag wird abgelehnt (mit Toast)', async () => {
     const b = await connected({ api: fakeApi(withBeilagen()) });
     b.app.shuffleAll(); b.app.shuffleAllBeilage();
