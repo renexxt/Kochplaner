@@ -4,6 +4,7 @@ import { rowsToSlots, emptySlots, setDish, setBeilage, toggleFix, stepPortionen,
 import { proposePlan, proposeBeilage, rerollDay, rerollBeilage as rerollBeilageCore, ShuffleError, seedFrom } from './core/shuffle.js';
 import { shoppingList } from './core/shopping.js';
 import { nameKey } from './core/parse.js';
+import { bevorzugeNachDauer } from './core/dauer.js';
 import { upsertRating } from './core/ratings.js';
 import { todayIso, addDays } from './core/dates.js';
 import { stampBerlin } from './core/format.js';
@@ -196,7 +197,11 @@ export function createApp({ storage, clock, makeClient, seedFor = null, openUrl,
     try {
       const r = proposePlan({ norm: S.norm, startIso: S.startIso, slots: S.slots, history: S.norm.plan, seed: seedFor(S.shuffleCount, nowIso()), modus });
       S.warnung = r.warnung;
-      changed(r.slots);
+      // Zeiteinstellungen (F29, Einstellungen): best-effort danach, proposePlan selbst bleibt unveraendert
+      // (siehe D75-Prinzip, dauer.js statt shuffle.js). Ohne eingetragene Zeitwuensche wirkungslos (fruehe
+      // Rueckkehr in bevorzugeNachDauer).
+      const z = S.prefs.zeiten;
+      changed(z ? bevorzugeNachDauer(r.slots, S.norm, z.tage, z.schwelleKurz, z.schwelleMittel) : r.slots);
       return true;
     } catch (e) { toast(fehlerInfo(e).meldung, 'fehler'); return false; }
   }

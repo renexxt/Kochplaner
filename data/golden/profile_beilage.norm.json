@@ -22,6 +22,7 @@
    "angelegt_am": "2026-09-01",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G001",
@@ -114,6 +115,7 @@
    "angelegt_am": "2026-09-04",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G002",
@@ -183,6 +185,7 @@
    "angelegt_am": "2026-09-07",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G003",
@@ -284,6 +287,7 @@
    "angelegt_am": "2026-09-10",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G004",
@@ -369,6 +373,7 @@
    "angelegt_am": "2026-09-13",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G005",
@@ -462,6 +467,7 @@
    "angelegt_am": "2026-09-16",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G006",
@@ -555,6 +561,7 @@
    "angelegt_am": "2026-09-19",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G007",
@@ -648,6 +655,7 @@
    "angelegt_am": "2026-09-22",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G008",
@@ -717,6 +725,7 @@
    "angelegt_am": "2026-09-25",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G009",
@@ -818,6 +827,7 @@
    "angelegt_am": "2026-09-28",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G010",
@@ -895,6 +905,7 @@
    "angelegt_am": "2026-10-01",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G011",
@@ -988,6 +999,7 @@
    "angelegt_am": "2026-10-04",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G012",
@@ -1073,6 +1085,7 @@
    "angelegt_am": "2026-10-07",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G013",
@@ -1149,6 +1162,7 @@
    "angelegt_am": "2026-10-10",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G014",
@@ -1210,6 +1224,7 @@
    "angelegt_am": "2026-10-13",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G015",
@@ -1279,6 +1294,7 @@
    "angelegt_am": "2026-10-16",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G016",
@@ -1356,6 +1372,7 @@
    "angelegt_am": "2026-10-19",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G017",
@@ -1441,6 +1458,7 @@
    "angelegt_am": "2026-10-22",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G018",
@@ -1526,6 +1544,7 @@
    "angelegt_am": "2026-10-25",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G019",
@@ -1611,6 +1630,7 @@
    "angelegt_am": "2026-10-28",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G020",
@@ -1680,6 +1700,7 @@
    "angelegt_am": "2026-10-31",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G021",
@@ -1757,6 +1778,7 @@
    "angelegt_am": "2026-11-03",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G022",
@@ -1833,6 +1855,7 @@
    "angelegt_am": "2026-11-06",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G023",
@@ -1909,6 +1932,7 @@
    "angelegt_am": "2026-11-09",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G024",
@@ -1979,6 +2003,7 @@
    "angelegt_am": "2026-09-03",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G025",
@@ -2064,6 +2089,7 @@
    "angelegt_am": "2026-09-06",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G026",
@@ -2149,6 +2175,7 @@
    "angelegt_am": "2026-09-09",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G027",
@@ -2235,6 +2262,7 @@
    "angelegt_am": "2026-09-12",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G028",
@@ -2328,6 +2356,7 @@
    "angelegt_am": "2026-09-15",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G029",
@@ -2397,6 +2426,7 @@
    "angelegt_am": "2026-09-18",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G030",
@@ -2458,6 +2488,7 @@
    "angelegt_am": "2026-09-21",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G031",
@@ -2551,6 +2582,7 @@
    "angelegt_am": "2026-09-24",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G032",
@@ -2628,6 +2660,7 @@
    "angelegt_am": "2026-09-27",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G033",
@@ -2713,6 +2746,7 @@
    "angelegt_am": "2026-09-30",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G034",
@@ -2805,6 +2839,7 @@
    "angelegt_am": "2026-10-03",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G035",
@@ -2890,6 +2925,7 @@
    "angelegt_am": "2026-10-06",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G036",
@@ -2975,6 +3011,7 @@
    "angelegt_am": "2026-10-09",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G037",
@@ -3068,6 +3105,7 @@
    "angelegt_am": "2026-10-12",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G038",
@@ -3152,6 +3190,7 @@
    "angelegt_am": "2026-10-15",
    "status": "fertig",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G039",
@@ -3229,6 +3268,7 @@
    "angelegt_am": "2026-10-18",
    "status": "idee",
    "typ": "hauptgericht",
+   "dauer_minuten": null,
    "zutaten": []
   },
   {
@@ -3249,6 +3289,7 @@
    "angelegt_am": "2026-10-21",
    "status": "fertig",
    "typ": "beilage",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G041",
@@ -3294,6 +3335,7 @@
    "angelegt_am": "2026-10-24",
    "status": "fertig",
    "typ": "beilage",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G042",
@@ -3347,6 +3389,7 @@
    "angelegt_am": "2026-10-27",
    "status": "fertig",
    "typ": "beilage",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G043",
@@ -3393,6 +3436,7 @@
    "angelegt_am": "2026-10-30",
    "status": "fertig",
    "typ": "beilage",
+   "dauer_minuten": null,
    "zutaten": [
     {
      "gericht_id": "G044",

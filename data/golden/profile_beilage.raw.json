@@ -14,7 +14,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-09-01",
    "status": "",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G002",
@@ -30,7 +31,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-09-04",
    "status": "fertig",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G003",
@@ -46,7 +48,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-09-07",
    "status": "fertig",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G004",
@@ -62,7 +65,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-09-10",
    "status": "",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G005",
@@ -78,7 +82,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "13.09.2026",
    "status": "fertig",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G006",
@@ -94,7 +99,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-09-16",
    "status": "fertig",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G007",
@@ -110,7 +116,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-09-19",
    "status": "",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G008",
@@ -126,7 +133,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-09-22",
    "status": "fertig",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G009",
@@ -142,7 +150,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-09-25",
    "status": "fertig",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G010",
@@ -158,7 +167,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-09-28",
    "status": "",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G011",
@@ -174,7 +184,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-10-01",
    "status": "fertig",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G012",
@@ -190,7 +201,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-10-04",
    "status": "fertig",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G013",
@@ -206,7 +218,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-10-07",
    "status": "",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G014",
@@ -222,7 +235,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "10.10.2026",
    "status": "fertig",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G015",
@@ -238,7 +252,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-10-13",
    "status": "fertig",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G016",
@@ -254,7 +269,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-10-16",
    "status": "",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G017",
@@ -270,7 +286,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-10-19",
    "status": "fertig",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G018",
@@ -286,7 +303,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-10-22",
    "status": "fertig",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G019",
@@ -302,7 +320,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-10-25",
    "status": "",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G020",
@@ -318,7 +337,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-10-28",
    "status": "fertig",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G021",
@@ -334,7 +354,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-10-31",
    "status": "fertig",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G022",
@@ -350,7 +371,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-11-03",
    "status": "",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G023",
@@ -366,7 +388,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "06.11.2026",
    "status": "fertig",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G024",
@@ -382,7 +405,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-11-09",
    "status": "fertig",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G025",
@@ -398,7 +422,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-09-03",
    "status": "",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G026",
@@ -414,7 +439,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-09-06",
    "status": "fertig",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G027",
@@ -430,7 +456,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-09-09",
    "status": "fertig",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G028",
@@ -446,7 +473,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-09-12",
    "status": "",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G029",
@@ -462,7 +490,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-09-15",
    "status": "fertig",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G030",
@@ -478,7 +507,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-09-18",
    "status": "fertig",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G031",
@@ -494,7 +524,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-09-21",
    "status": "",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G032",
@@ -510,7 +541,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "24.09.2026",
    "status": "fertig",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G033",
@@ -526,7 +558,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-09-27",
    "status": "fertig",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G034",
@@ -542,7 +575,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-09-30",
    "status": "",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G035",
@@ -558,7 +592,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-10-03",
    "status": "fertig",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G036",
@@ -574,7 +609,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-10-06",
    "status": "fertig",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G037",
@@ -590,7 +626,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-10-09",
    "status": "",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G038",
@@ -606,7 +643,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-10-12",
    "status": "fertig",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G039",
@@ -622,7 +660,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-10-15",
    "status": "fertig",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G040",
@@ -638,7 +677,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-10-18",
    "status": "idee",
-   "typ": ""
+   "typ": "",
+   "dauer_minuten": ""
   },
   {
    "id": "G041",
@@ -654,7 +694,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "21.10.2026",
    "status": "fertig",
-   "typ": "beilage"
+   "typ": "beilage",
+   "dauer_minuten": ""
   },
   {
    "id": "G042",
@@ -670,7 +711,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-10-24",
    "status": "fertig",
-   "typ": "beilage"
+   "typ": "beilage",
+   "dauer_minuten": ""
   },
   {
    "id": "G043",
@@ -686,7 +728,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-10-27",
    "status": "",
-   "typ": "beilage"
+   "typ": "beilage",
+   "dauer_minuten": ""
   },
   {
    "id": "G044",
@@ -702,7 +745,8 @@
    "quelle": "Testdaten",
    "angelegt_am": "2026-10-30",
    "status": "fertig",
-   "typ": "beilage"
+   "typ": "beilage",
+   "dauer_minuten": ""
   }
  ],
  "Zutaten": [

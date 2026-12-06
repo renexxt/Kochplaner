@@ -4,12 +4,58 @@ import { encodeSetup } from '../../core/setupcode.js';
 import { fehlerInfo } from '../../state.js';
 import { APP_VERSION } from '../../version.js';
 import { timeHM } from '../../core/format.js';
+import { KURZ } from '../../core/dates.js';
 
 export function settingsView(app, { go, startTour }) {
   const S = app.state;
   const root = h('div', { class: 'view settings' });
   const verb = h('section', { class: 'card', 'data-testid': 'verbindung' });
   const planCard = h('section', { class: 'card', 'data-testid': 'plan-einstellungen' });
+  // Zeiteinstellungen (F29, Nutzerwunsch): wie der Arbeits-/Stundenplan, je Wochentag kurz/mittel/gross
+  // einstellbar. Rein lokal auf diesem Geraet (app.state.prefs.zeiten, wie prefs.dashboard/prefs.skin - kein
+  // neuer Speicherschluessel, keine Sheet-Aenderung noetig), weil die verfuegbare Kochzeit Geraet fuer Geraet
+  // (bzw. Person fuer Person) unterschiedlich sein kann. Wirkt beim Wuerfeln ueber bevorzugeNachDauer()
+  // (core/dauer.js), bewusst in einer eigenen Datei statt shuffle.js anzufassen (D75-Prinzip).
+  const ZEIT_KAT = [['kurz', 'Kurz'], ['mittel', 'Mittel'], ['gross', 'Groß']];
+  const zeitCard = h('section', { class: 'card', 'data-testid': 'zeiteinstellungen' });
+  function renderZeit() {
+    clear(zeitCard);
+    const z = S.prefs.zeiten || {};
+    const tage = z.tage || {};
+    const schwelleKurz = z.schwelleKurz ?? 20;
+    const schwelleMittel = z.schwelleMittel ?? 45;
+    const setZeiten = (patch) => app.setPrefs({ zeiten: { tage, schwelleKurz, schwelleMittel, ...patch } });
+    const grid = h('div', { class: 'week-grid zeit-grid', role: 'group', 'aria-label': 'Verfügbare Kochzeit je Wochentag' });
+    for (const tag of KURZ) {
+      const aktuell = tage[tag] || '';
+      const label = aktuell ? ZEIT_KAT.find(([k]) => k === aktuell)[1] : '–';
+      grid.append(h('button', {
+        class: 'zeit-tag' + (aktuell ? ' zeit-' + aktuell : ''), 'data-testid': `zeit-tag-${tag}`,
+        'aria-label': `${tag}: ${aktuell ? label : 'keine Angabe'}, antippen zum Ändern`,
+        onclick: () => {
+          const i = ZEIT_KAT.findIndex(([k]) => k === aktuell);
+          const naechste = aktuell === '' ? ZEIT_KAT[0][0] : (i === ZEIT_KAT.length - 1 ? '' : ZEIT_KAT[i + 1][0]);
+          const t2 = { ...tage }; if (naechste) t2[tag] = naechste; else delete t2[tag];
+          setZeiten({ tage: t2 }); renderZeit();
+        },
+      }, h('b', {}, tag), label));
+    }
+    zeitCard.append(
+      h('h2', {}, 'Zeit zum Kochen'),
+      h('p', { class: 'hint' }, 'Tag antippen: keine Angabe → Kurz → Mittel → Groß → keine Angabe. Beim Würfeln bevorzugt die App an „Kurz“-Tagen, wo möglich, ein schnelles Hauptgericht.'),
+      grid,
+      h('div', { class: 'two' },
+        field('Kurz, bis zu (Minuten)', h('input', {
+          // renderZeit() erst NACH dem change/blur-Vorgang (queueMicrotask): synchron wuerde clear(zeitCard)
+          // genau das Eingabefeld entfernen, das den Blur gerade noch verarbeitet (DOM-Fehler "removeChild").
+          type: 'text', inputmode: 'numeric', value: String(schwelleKurz), 'data-testid': 'zeit-schwelle-kurz',
+          onchange: (e) => { const n = Number(e.target.value); if (Number.isInteger(n) && n > 0 && n < schwelleMittel) setZeiten({ schwelleKurz: n }); queueMicrotask(renderZeit); },
+        })),
+        field('Mittel, bis zu (Minuten)', h('input', {
+          type: 'text', inputmode: 'numeric', value: String(schwelleMittel), 'data-testid': 'zeit-schwelle-mittel',
+          onchange: (e) => { const n = Number(e.target.value); if (Number.isInteger(n) && n > schwelleKurz) setZeiten({ schwelleMittel: n }); queueMicrotask(renderZeit); },
+        }))));
+  }
   let codeText = ''; let connecting = false; let connMsg = null; let showCode = false;
 
   const field = (label, input, hint) => h('label', { class: 'field' }, h('span', { class: 'lbl' }, label), input, hint ? h('span', { class: 'hint' }, hint) : null);
@@ -134,8 +180,10 @@ export function settingsView(app, { go, startTour }) {
       h('button', { class: 'btn', onclick: () => go('#/hilfe') }, 'Hilfe öffnen')),
     h('p', { class: 'hint', 'data-testid': 'version' }, `Kochplaner Version ${APP_VERSION}`));
 
-  root.append(verb, planCard, expensesCard, ignoriertCard, deviceCard, darstellungCard, aboutCard);
-  renderConn(); renderPlan(); renderDarstellung(); renderIgnoriert();
+  // Reihenfolge (Nutzerwunsch): haeufig gebrauchte Einstellungen oben, die Sheet-Verbindung (einmalig
+  // eingerichtet, danach selten gebraucht) ganz unten statt wie bisher ganz oben.
+  root.append(zeitCard, planCard, expensesCard, ignoriertCard, deviceCard, darstellungCard, aboutCard, verb);
+  renderConn(); renderPlan(); renderDarstellung(); renderIgnoriert(); renderZeit();
   let sig = `${!!S.setup}|${S.syncedAt}|${S.norm.gerichte.length}|${(S.norm.ignorierteZutaten || []).join(',')}`;
   return {
     el: root,

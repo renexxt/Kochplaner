@@ -41,6 +41,12 @@ kp.app = app;
 const $ = (s) => document.querySelector(s);
 const viewEl = $('#view'); const overlay = $('#overlay'); const tourLayer = $('#tour');
 let current = null; let rendered = null; let lastMain = '#/plan'; let helpFrom = '#/plan';
+// Scroll-Position je Bildschirm merken (Fehlerbericht: Gerichteliste bis "F" gescrollt, ins Kochbuch gesprungen,
+// "zurueck" gedrueckt -> sprang zurueck an den Anfang der Liste statt zu "F"). viewEl wird bei jedem Routenwechsel
+// geleert und neu aufgebaut (siehe render()), das Scrollen selbst bleibt dabei unberuehrt - nur viewEl.scrollTop
+// wurde bisher immer hart auf 0 gesetzt. Map statt einzelner Variable, weil mehrere Bildschirme (Plan, Gerichte, ...)
+// unabhaengig voneinander ihre Position behalten sollen.
+const scrollMemory = new Map();
 
 const TABS = [['plan', '#/plan', 'Plan', 'calendar'], ['einkauf', '#/einkauf', 'Einkauf', 'cart'], ['gerichte', '#/gerichte', 'Gerichte', 'book'], ['rangliste', '#/rangliste', 'Rangliste', 'trophy'], ['einstellungen', '#/einstellungen', 'Einstellungen', 'gear']];
 
@@ -91,13 +97,14 @@ function render() {
     if (ROUTES.find((r) => r.re.test(rendered))?.main) helpFrom = rendered;
     else if (/^#\/gericht\//.test(rendered)) helpFrom = '#/gericht';
   }
+  if (rendered) scrollMemory.set(rendered, viewEl.scrollTop);
   rendered = hash;
   overlay.classList.remove('open'); clear(overlay);
   clear(viewEl);
   current = route.build(hash.match(route.re));
   current.route = route;
   viewEl.append(current.el);
-  viewEl.scrollTop = 0;
+  viewEl.scrollTop = scrollMemory.get(hash) || 0;
   document.body.dataset.route = hash;
   chrome();
 }

@@ -27,7 +27,7 @@ import openpyxl
 OUT = Path(__file__).resolve().parent
 
 H_GERICHTE = ["id", "name", "basis_portionen", "kcal_pro_portion", "tags", "favorit", "nie_wieder",
-              "aktiv", "reicht_fuer_tage", "schritte", "quelle", "angelegt_am", "status", "typ"]
+              "aktiv", "reicht_fuer_tage", "schritte", "quelle", "angelegt_am", "status", "typ", "dauer_minuten"]
 H_ZUTATEN = ["gericht_id", "pos", "name", "menge", "einheit", "einkaufen"]
 H_PLAN = ["woche_start", "datum", "gericht_id", "portionen", "fixiert", "geaendert_am", "beilage_id"]
 H_BEW = ["gericht_id", "datum", "sterne", "notiz", "von"]
@@ -591,7 +591,8 @@ def build(path, dishes, bew, plan, settings, aktiv_override=None, lebensmittel=N
         angelegt_cell = angelegt if idx % 9 != 4 else angelegt.strftime("%d.%m.%Y")
         ws.append([d["id"], d["name"], d["basis"], d["kcal"], d["tags"], d["fav"], d["nie"], aktiv,
                    d["tage"] if d["tage"] != 1 else (None if idx % 2 else 1), d["schritte"],
-                   "Testdaten", angelegt_cell, "" if d["status"] == "fertig" and idx % 3 == 0 else d["status"], d.get("typ", "")])
+                   "Testdaten", angelegt_cell, "" if d["status"] == "fertig" and idx % 3 == 0 else d["status"], d.get("typ", ""),
+                   d.get("dauer", "")])
         for pos, line in enumerate(d["z"], start=1):
             parts = line.split(";")
             name, menge, einheit = parts[0], parts[1], parts[2]

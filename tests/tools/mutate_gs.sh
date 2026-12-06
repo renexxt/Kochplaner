@@ -53,4 +53,5 @@ mut "M32 Lebensmittel fehlt in KP.TABS (Tab wird bei setup() nie angelegt, bei l
 " ""
 mut "M33 zutat_ignorieren_speichern: Name wird nicht normalisiert (Gross-/Kleinschreibung legt Dubletten statt Upsert an)" "t.records.forEach(function (r, k) { if (zutatSchluessel_(r.name) === key) row = t.rowNums[k]; });" "t.records.forEach(function (r, k) { if (r.name === name) row = t.rowNums[k]; });"
 mut "M34 zutat_ignorieren_speichern: leerer Name wird nicht abgewiesen" "if (!name) bad_('name', 'name darf nicht leer sein.');" "if (false) bad_('name', 'name darf nicht leer sein.');"
+mut "M35 dauer_minuten wird nicht validiert (jede Zahl waere gueltig)" "if (!isFinite(n) || !Number.isInteger(n) || n <= 0 || n > 600) bad_(feld, feld + ' muss leer oder eine ganze Zahl von 1 bis 600 (Minuten) sein.');" "/* keine Pruefung */"
 cd /; rm -rf /tmp/mutgs

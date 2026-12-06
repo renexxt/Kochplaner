@@ -9,6 +9,7 @@ import { deNum, stars } from '../../core/format.js';
 import { sortAusgaben } from '../../core/expenses.js';
 import { normalizeDashboardPrefs, moveKachel, reorderKachel, toggleHidden, wochenKcal, wochenKcalProTag, summeAusgaben } from '../../core/dashboard.js';
 import { dishIconName } from '../../core/dishIcon.js';
+import { gesamtdauer } from '../../core/dauer.js';
 import { openChooser } from '../chooser.js';
 import { weekGrid } from '../weekgrid.js';
 import { MIN_PORTIONEN, MAX_PORTIONEN } from '../../core/plan.js';
@@ -259,6 +260,9 @@ export function planView(app, { overlay, setupNeeded, go }) {
     const st = g ? stats.get(g.id) : null;
     return h('div', { class: 'meal-part' + (beilage ? ' beilage' : '') },
       h('span', { class: 'meal-lbl' }, beilage ? 'Beilage' : 'Hauptgericht'),
+      g && g.dauer_minuten !== null
+        ? h('span', { class: 'dauer-badge', 'data-testid': `${testid}-dauer` }, icon('clock', 14), `${g.dauer_minuten} Min.`)
+        : null,
       h('button', {
         class: 'dish-btn' + (g ? '' : ' empty'), 'data-testid': `${testid}-name`, 'data-tour': i === 0 && !beilage ? 'tag' : null,
         'aria-label': g ? `${beilage ? 'Beilage' : 'Hauptgericht'} ändern: ${g.name}` : (beilage ? 'Beilage wählen' : 'Gericht wählen'),
@@ -329,6 +333,9 @@ export function planView(app, { overlay, setupNeeded, go }) {
       mealPart(i, slot, g, kt && kt.haupt, state.stats, { beilage: false }),
       mealPart(i, slot, bg, kt && kt.beilage, state.stats, { beilage: true }),
       kt && kt.zusammen ? h('p', { class: 'kcal zusammen', 'data-testid': `day-${i}-kcal-zusammen` }, kt.zusammen.text) : null,
+      // Gesamtdauer (F29): Hauptgericht voll + Beilage halb (gesamtdauer()), nur wenn beide (falls eine Beilage
+      // gewaehlt ist) eine bekannte Dauer haben - keine geratene Summe (D67-Prinzip, wie bei kt.zusammen).
+      (() => { const d = gesamtdauer(g, bg); return d !== null ? h('p', { class: 'dauer-gesamt', 'data-testid': `day-${i}-dauer-gesamt` }, icon('clock', 16), ` ${d} Min. insgesamt`) : null; })(),
       h('div', { class: 'row between ctl' },
         h('div', { class: 'stepper', 'data-tour': i === 0 ? 'portionen' : null },
           h('button', { class: 'icon-btn round', 'aria-label': 'Eine Portion weniger', 'data-testid': `day-${i}-minus`, disabled: slot.portionen <= MIN_PORTIONEN, onclick: () => app.portionen(i, -1) }, icon('minus')),

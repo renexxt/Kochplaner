@@ -125,3 +125,40 @@ def test_dessert_taucht_nicht_im_wochenplan_wuerfeln_auf_aber_in_filter_und_koch
     rec.pruefe("KB", any("Mascarpone" in z for z in zutaten) and any(z == "Löffelbiskuit" for z in zutaten),
                f"Zutaten mit und ohne Menge korrekt angezeigt: {zutaten}")
     rec.shot(app.page, "kochbuch_dessert")
+
+
+def test_zurueck_aus_dem_kochbuch_behaelt_die_scroll_position_der_gerichteliste(lab):
+    """Fehlerbericht: Gerichteliste bis zu einem Gericht weiter unten (z. B. Buchstabe F) gescrollt, "Im Kochbuch
+    ansehen" angetippt, "zurueck" gedrueckt -> sprang an den Anfang der Liste (Buchstabe A) statt zur vorherigen
+    Position. Gilt genauso fuer "bearbeiten" (#/gericht/:id), das ebenfalls fest zu #/gerichte zurueckfuehrt."""
+    rec = lab.rec
+    m = lab.mock("profile_beilage.xlsx")
+    app = lab.geraet(m, "iphone", jetzt="2026-11-18T07:00:00Z")
+    app.tab("gerichte")
+    app.page.wait_for_selector('[data-testid="gericht"]')
+
+    rec.schritt("Liste herunterscrollen")
+    app.page.evaluate("document.querySelector('#view').scrollTop = 600")
+    vorher = app.page.evaluate("document.querySelector('#view').scrollTop")
+    rec.pruefe("KB", vorher > 0, f"Liste ist tatsaechlich gescrollt: {vorher}")
+
+    rec.schritt("Ein Gericht im Kochbuch ansehen, dann zurueck (per el.click(), Playwrights .click() wuerde das"
+                " Element erst zurueck in den sichtbaren Bereich scrollen und damit genau die Scroll-Position"
+                " zerstoeren, die hier geprueft werden soll)")
+    app.page.locator('[data-testid$="-kochbuch"]').first.evaluate("el => el.click()")
+    app.page.wait_for_function("location.hash.startsWith('#/kochbuch/')")
+    app.t("btn-zurueck").click()
+    app.page.wait_for_function("location.hash === '#/gerichte'")
+    nachher = app.page.evaluate("document.querySelector('#view').scrollTop")
+    rec.gleich("KB", nachher, vorher, "Scroll-Position der Gerichteliste bleibt nach 'zurueck' aus dem Kochbuch erhalten")
+
+    rec.schritt("Dasselbe gilt fuer 'bearbeiten' (#/gericht/:id)")
+    app.page.evaluate("document.querySelector('#view').scrollTop = 0")
+    app.page.evaluate("document.querySelector('#view').scrollTop = 600")
+    vorher2 = app.page.evaluate("document.querySelector('#view').scrollTop")
+    app.page.locator('[data-testid$="-oeffnen"]').first.evaluate("el => el.click()")
+    app.page.wait_for_function("location.hash.startsWith('#/gericht/')")
+    app.t("btn-zurueck").click()
+    app.page.wait_for_function("location.hash === '#/gerichte'")
+    nachher2 = app.page.evaluate("document.querySelector('#view').scrollTop")
+    rec.gleich("KB", nachher2, vorher2, "Scroll-Position bleibt auch nach 'zurueck' aus dem Bearbeiten-Formular erhalten")

@@ -197,6 +197,8 @@ def normalize(raw):
         kcal = parse_amount(r.get("kcal_pro_portion"))
         if kcal is not None and kcal <= 0:
             kcal = None
+        dauer = parse_amount(r.get("dauer_minuten"))
+        dauer = int(dauer) if dauer is not None and dauer > 0 else None
         tage = parse_amount(r.get("reicht_fuer_tage"))
         tage = int(tage) if tage is not None and tage >= 1 else 1
         status = "idee" if str(r.get("status", "")).strip().casefold() == "idee" else "fertig"
@@ -209,7 +211,7 @@ def normalize(raw):
             "favorit": to_bool(r.get("favorit"), False), "nie_wieder": to_bool(r.get("nie_wieder"), False),
             "aktiv": to_bool(r.get("aktiv"), True), "reicht_fuer_tage": tage, "schritte": str(r.get("schritte", "")),
             "quelle": str(r.get("quelle", "")), "angelegt_am": parse_date(r.get("angelegt_am")), "status": status,
-            "typ": typ, "zutaten": z})
+            "typ": typ, "dauer_minuten": dauer, "zutaten": z})
 
     plan = []
     for r in raw.get("Plan", []):
